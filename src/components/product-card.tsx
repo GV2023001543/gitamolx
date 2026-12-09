@@ -1,0 +1,133 @@
+import { useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Heart, Package, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export type Product = {
+  id: string | number;
+  image: string;
+  thumbnail?: string;
+  images?: string[];
+  thumbnails?: string[];
+  title: string;
+  price: string;
+  location: string;
+  time: string;
+  category: string;
+  description?: string;
+  ownerId?: string;
+  originalPrice?: number | null;
+  purchaseMonth?: string | null;
+};
+
+function formatPurchaseMonth(value: string | null | undefined) {
+  if (!value) return null;
+  const [year, month] = value.slice(0, 7).split("-").map(Number);
+  if (!year || !month) return null;
+  return new Intl.DateTimeFormat(undefined, { month: "short", year: "numeric" }).format(
+    new Date(year, month - 1),
+  );
+}
+
+export function ProductCard({
+  item,
+  isFavorite,
+  onFavorite,
+  onOpenDetails,
+  onDelete,
+  isNew = false,
+}: {
+  item: Product;
+  isFavorite: boolean;
+  onFavorite: () => void;
+  onOpenDetails: () => void;
+  onDelete?: () => void;
+  isNew?: boolean;
+}) {
+  const [imageError, setImageError] = useState(false);
+  const purchaseMonthLabel = formatPurchaseMonth(item.purchaseMonth);
+
+  return (
+    <Card className="relative overflow-hidden hover:shadow-xl transition-shadow group">
+      <button
+        type="button"
+        onClick={onOpenDetails}
+        aria-label={`View details for ${item.title}`}
+        className="block w-full text-left"
+      >
+        <div className="relative aspect-video overflow-hidden bg-muted">
+          {imageError ? (
+            <div className="h-full w-full flex items-center justify-center bg-muted">
+              <Package className="size-12 text-muted-foreground opacity-50" />
+            </div>
+          ) : (
+            <img
+              src={item.thumbnail ?? item.image}
+              alt=""
+              className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+              loading="lazy"
+              onError={() => setImageError(true)}
+            />
+          )}
+          {isNew && (
+            <Badge
+              variant="outline"
+              className="absolute top-2 left-2 z-20 text-[10px] font-semibold border-primary text-primary"
+            >
+              Just listed
+            </Badge>
+          )}
+        </div>
+        <div className="p-3">
+          <div className="flex items-center gap-1 mb-1">
+            <Badge variant="secondary" className="h-5 px-2 py-1 text-[10px]">
+              <Package className="size-3 mr-1" />
+              Verified Student
+            </Badge>
+          </div>
+          <h3 className="font-semibold text-foreground leading-tight line-clamp-2">{item.title}</h3>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <div>
+              <div className="font-bold text-foreground">{item.price}</div>
+              <div className="text-xs text-muted-foreground">{item.location}</div>
+              {(item.originalPrice != null || purchaseMonthLabel) && (
+                <div className="mt-1 text-[11px] text-muted-foreground">
+                  {item.originalPrice != null &&
+                    `Original ₹${item.originalPrice.toLocaleString("en-IN")}`}
+                  {item.originalPrice != null && purchaseMonthLabel && " · "}
+                  {purchaseMonthLabel && `Bought ${purchaseMonthLabel}`}
+                </div>
+              )}
+            </div>
+            <div className="text-xs text-muted-foreground">{item.time}</div>
+          </div>
+        </div>
+      </button>
+      <div className="absolute top-2 right-2 z-20 flex items-center gap-2">
+        {onDelete && (
+          <button
+            type="button"
+            aria-label={`Delete ${item.title}`}
+            title="Delete listing"
+            onClick={onDelete}
+            className="rounded-full bg-background/90 p-2 text-destructive backdrop-blur hover:bg-destructive hover:text-destructive-foreground"
+          >
+            <Trash2 className="size-5" />
+          </button>
+        )}
+        <button
+          type="button"
+          aria-label={isFavorite ? "Remove from saved items" : "Save item"}
+          aria-pressed={isFavorite}
+          onClick={onFavorite}
+          className="p-2 rounded-full bg-background/90 backdrop-blur hover:bg-background text-foreground"
+        >
+          <Heart
+            className={cn("size-5", isFavorite ? "fill-primary text-primary" : "text-foreground")}
+          />
+        </button>
+      </div>
+    </Card>
+  );
+}

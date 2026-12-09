@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="420" viewBox="0 0 1600 420" role="img" aria-labelledby="title desc">
+  <title id="title">OLXBazaar.store — Student Marketplace</title>
+  <desc id="desc">Purple shopping bag and price tag symbol beside the OLXBazaar.store wordmark.</desc>
+  <defs>
+    <linearGradient id="bag" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8B35FF"/>
+      <stop offset="1" stop-color="#4C0BD5"/>
+    </linearGradient>
+    <linearGradient id="orbit" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B77BFF"/>
+      <stop offset="1" stop-color="#6B20EA"/>
+    </linearGradient>
+    <linearGradient id="tag" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F3E8FF"/>
+      <stop offset="1" stop-color="#C7A2FF"/>
+    </linearGradient>
+  </defs>
+  <!-- Shopping bag -->
+  <path d="M92 145 Q92 112 126 112 H279 Q313 112 320 147 L348 304 Q354 342 316 350 H94 Q57 346 64 307 Z" fill="url(#bag)"/>
+  <path d="M139 145 V94 Q139 39 203 39 Q267 39 267 94 V145" fill="none" stroke="url(#bag)" stroke-width="24" stroke-linecap="round"/>
+  <!-- Price tag -->
+  <path d="M164 222 L230 164 Q239 156 251 159 L290 166 Q302 168 304 181 L311 220 Q313 231 304 240 L237 301 Q225 312 213 300 L165 253 Q151 239 164 222 Z" fill="url(#tag)"/>
+  <circle cx="270" cy="194" r="10" fill="#6420D8"/>
+  <!-- Orbit/swoosh -->
+  <path d="M54 268 C104 337 244 365 370 282 C303 359 143 383 57 322 C38 309 34 287 54 268 Z" fill="url(#orbit)" opacity=".96"/>
+  <!-- Wordmark -->
+  <text x="405" y="245" font-family="Inter, Arial, Helvetica, sans-serif" font-size="146" font-weight="800" letter-spacing="-6" fill="#111329">OLXBazaar</text>
+  <text x="1192" y="245" font-family="Inter, Arial, Helvetica, sans-serif" font-size="146" font-weight="800" letter-spacing="-7" fill="#681BE8">.store</text>
+  <!-- Tagline -->
+  <path d="M420 305 H525 M1432 305 H1535" stroke="#7D6A9E" stroke-width="2" opacity=".75"/>
+  <text x="555" y="322" font-family="Inter, Arial, Helvetica, sans-serif" font-size="35" font-weight="500" letter-spacing="12" fill="#55546B">STUDENT MARKETPLACE</text>
+</svg>

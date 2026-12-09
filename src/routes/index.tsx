@@ -1,23 +1,1303 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
+import { CategoryItem } from "@/components/category-item";
+import { FeatureCard } from "@/components/feature-card";
+import { ListingDialog } from "@/components/listing-dialog";
+import { BrandLogo } from "@/components/brand-logo";
+import { Product, ProductCard } from "@/components/product-card";
+import { ProductDetailsDialog } from "@/components/product-details-dialog";
+import { StorageManagementDialog } from "@/components/storage-management-dialog";
+import { ProductSkeleton } from "@/components/product-skeleton";
+import { Sidebar } from "@/components/sidebar";
+import { ChatRoom } from "@/components/chat-room";
+import { ThemeToggle } from "@/components/theme-toggle";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
+import {
+  ArrowRight,
+  ArrowUp,
+  ChevronDown,
+  Bike,
+  BookOpen,
+  Dumbbell,
+  Filter,
+  Headphones,
+  LayoutGrid,
+  Leaf,
+  Laptop,
+  LogIn,
+  LogOut,
+  MapPin,
+  Menu,
+  Plus,
+  ShoppingBag,
+  Search,
+  Shirt,
+  ShieldCheck,
+  Smartphone,
+  Sofa,
+  Trash2,
+  UserCircle,
+  Zap,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { User } from "@supabase/supabase-js";
+import { CAMPUSES, DEFAULT_CAMPUS, type Campus } from "@/lib/campuses";
+import { LandingPage } from "@/components/landing-page";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "OLX Bazaar | GITAM Student Marketplace" },
+      {
+        name: "description",
+        content:
+          "OLX Bazaar is a student marketplace to buy and sell pre-owned books, phones, laptops, cycles, and more across GITAM campuses.",
+      },
+      { property: "og:title", content: "OLX Bazaar | GITAM Student Marketplace" },
+      { property: "og:url", content: "https://olxbazaar.store/" },
+      {
+        property: "og:image",
+        content: "https://olxbazaar.store/images/campus.jpg",
+      },
+      {
+        property: "og:image:alt",
+        content: "Students walking through a green university campus",
+      },
+      {
+        property: "og:description",
+        content:
+          "Buy and sell pre-owned essentials with students at GITAM campuses in Visakhapatnam, Hyderabad, and Bengaluru.",
+      },
+      { name: "twitter:card", content: "summary_large_image" },
+      {
+        name: "twitter:image",
+        content: "https://olxbazaar.store/images/campus.jpg",
+      },
+    ],
+    links: [{ rel: "canonical", href: "https://olxbazaar.store/" }],
+  }),
+  component: LandingPage,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+type ProductView = {
+  id: string | number;
+  image: string;
+  thumbnail?: string;
+  images?: string[];
+  thumbnails?: string[];
+  title: string;
+  price: string;
+  location: string;
+  time: string;
+  category: string;
+  description?: string;
+  ownerId?: string;
+  originalPrice?: number | null;
+  purchaseMonth?: string | null;
+};
+
+const CATEGORIES = [
+  { label: "Laptops & Computers", Icon: Laptop },
+  { label: "Books & Notes", Icon: BookOpen },
+  { label: "Mobiles & Accessories", Icon: Smartphone },
+  { label: "Electronics", Icon: Headphones },
+  { label: "Furniture & Home", Icon: Sofa },
+  { label: "Cycles & Bikes", Icon: Bike },
+  { label: "Fashion & Clothing", Icon: Shirt },
+  { label: "Sports & Fitness", Icon: Dumbbell },
+  { label: "Others", Icon: LayoutGrid },
+] as const;
+
+const PRODUCTS: ProductView[] = [
+  {
+    id: 1,
+    image: "/images/laptop.jpg",
+    title: "HP Pavilion 15 (i5, 8GB, 512GB)",
+    price: "₹32,000",
+    location: "GITAM VSP",
+    time: "2 hours ago",
+    category: "Laptops & Computers",
+  },
+  {
+    id: 2,
+    image: "/images/books.jpg",
+    title: "CSE 3rd Yr Books (All Subjects)",
+    price: "₹1,500",
+    location: "GITAM VSP",
+    time: "5 hours ago",
+    category: "Books & Notes",
+  },
+  {
+    id: 3,
+    image: "/images/chair.jpg",
+    title: "Ergonomic Study Chair",
+    price: "₹3,000",
+    location: "GITAM VSP",
+    time: "8 hours ago",
+    category: "Furniture & Home",
+  },
+  {
+    id: 4,
+    image: "/images/badminton.jpg",
+    title: "Yonex Badminton Racket (Pair)",
+    price: "₹2,200",
+    location: "GITAM VSP",
+    time: "12 hours ago",
+    category: "Sports & Fitness",
+  },
+];
+
+const FEATURES = [
+  {
+    title: "Student Verified",
+    subtitle: "Sign up with any email",
+    Icon: ShieldCheck,
+  },
+  {
+    title: "Quick & Local",
+    subtitle: "Buy and sell within campus",
+    Icon: Zap,
+  },
+  {
+    title: "Sustainable",
+    subtitle: "Give your items a second life",
+    Icon: Leaf,
+  },
+];
+
+const DEBOUNCE_MS = 300;
+
+type SidebarView = "Home" | "Browse" | "My Listings" | "My Purchases" | "Saved" | "Chats";
+type ItemAgeFilter = "any" | "under-1" | "1-3" | "over-3";
+
+function getItemAgeInMonths(purchaseMonth: string | null | undefined) {
+  if (!purchaseMonth) return null;
+  const [year, month] = purchaseMonth.slice(0, 7).split("-").map(Number);
+  if (!year || !month || month > 12) return null;
+
+  const now = new Date();
+  return (now.getFullYear() - year) * 12 + now.getMonth() + 1 - month;
+}
+
+export function Index() {
+  const navigate = useNavigate();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
+  const [storageManagementOpen, setStorageManagementOpen] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [listingToDelete, setListingToDelete] = useState<ProductView | null>(null);
+  const [deletingListing, setDeletingListing] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [selectedFilter, setSelectedFilter] = useState("All");
+  const [minimumPrice, setMinimumPrice] = useState("");
+  const [maximumPrice, setMaximumPrice] = useState("");
+  const [itemAgeFilter, setItemAgeFilter] = useState<ItemAgeFilter>("any");
+  const [sidebarView, setSidebarView] = useState<SidebarView>("Home");
+  const [selectedCampus, setSelectedCampus] = useState<Campus | "All">(DEFAULT_CAMPUS);
+  const [favorites, setFavorites] = useState<Set<string | number>>(new Set());
+  const [favoriteUpdates, setFavoriteUpdates] = useState<Set<string>>(new Set());
+  const [products, setProducts] = useState<ProductView[]>(PRODUCTS);
+  const [loading, setLoading] = useState(true);
+  const [listingDialogOpen, setListingDialogOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<ProductView | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const listingsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchTerm), DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (isMounted) setUser(data.session?.user ?? null);
+    });
+
+    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (isMounted) setUser(session?.user ?? null);
+    });
+
+    return () => {
+      isMounted = false;
+      subscription.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+    const userId = user?.id;
+
+    setFavorites(new Set());
+    if (!userId) return;
+
+    void supabase
+      .from("marketplace_favorites")
+      .select("listing_id")
+      .eq("user_id", userId)
+      .then(({ data, error }) => {
+        if (!isMounted) return;
+        if (error) {
+          console.error("Could not load saved listings:", error);
+          toast.error("Could not load your saved items.");
+          return;
+        }
+        setFavorites(new Set(data.map((favorite) => favorite.listing_id)));
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    void (async () => {
+      const { data, error } = await supabase
+        .from("marketplace_listings")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (!isMounted) return;
+      setLoading(false);
+      if (error) {
+        console.warn("Could not load marketplace listings:", error.message);
+        return;
+      }
+      if (!data?.length) {
+        setProducts([]);
+        return;
+      }
+
+      const { data: media, error: mediaError } = await supabase
+        .from("marketplace_listing_images")
+        .select("listing_id,storage_path,thumbnail_path,position")
+        .in(
+          "listing_id",
+          data.map((listing) => listing.id),
+        )
+        .order("position", { ascending: true });
+      if (!isMounted) return;
+      if (mediaError) console.error("Could not load listing image thumbnails:", mediaError);
+
+      const mediaByListing = new Map<string, typeof media>();
+      for (const image of media ?? []) {
+        mediaByListing.set(image.listing_id, [
+          ...(mediaByListing.get(image.listing_id) ?? []),
+          image,
+        ]);
+      }
+
+      setProducts(
+        data.map((listing) => {
+          const listingMedia = mediaByListing.get(listing.id) ?? [];
+          const urls = listingMedia.map(
+            (image) =>
+              supabase.storage.from("marketplace-listing-images").getPublicUrl(image.storage_path)
+                .data.publicUrl,
+          );
+          const thumbnails = listingMedia.map(
+            (image) =>
+              supabase.storage.from("marketplace-listing-images").getPublicUrl(image.thumbnail_path)
+                .data.publicUrl,
+          );
+          const fallbackImage = listing.image_url || "/images/laptop.jpg";
+          return {
+            id: listing.id,
+            image: urls[0] ?? fallbackImage,
+            thumbnail: thumbnails[0] ?? fallbackImage,
+            images: urls.length ? urls : [fallbackImage],
+            thumbnails: thumbnails.length ? thumbnails : [fallbackImage],
+            title: listing.title,
+            price: `₹${Number(listing.price).toLocaleString("en-IN")}`,
+            location: listing.location,
+            time: "Recently listed",
+            category: listing.category,
+            description: listing.description,
+            ownerId: listing.owner_id,
+            originalPrice: listing.original_price,
+            purchaseMonth: listing.purchase_month,
+          };
+        }),
+      );
+    })().catch((loadError: unknown) => {
+      console.error("Could not load marketplace listings:", loadError);
+      if (isMounted) setLoading(false);
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 300);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSidebarOpen(false);
+    };
+    const desktopQuery = window.matchMedia("(min-width: 1024px)");
+    const handleDesktopChange = (event: MediaQueryListEvent) => {
+      if (event.matches) setSidebarOpen(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    desktopQuery.addEventListener("change", handleDesktopChange);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+      desktopQuery.removeEventListener("change", handleDesktopChange);
+    };
+  }, [sidebarOpen]);
+
+  const scrollToListings = () => {
+    listingsRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const toggleFavorite = async (id: string | number) => {
+    if (!user) {
+      void navigate({ to: "/signin" });
+      return;
+    }
+    if (typeof id !== "string") {
+      toast.error("This listing cannot be saved right now.");
+      return;
+    }
+    if (favoriteUpdates.has(id)) return;
+
+    const isFavorite = favorites.has(id);
+    setFavoriteUpdates((current) => new Set(current).add(id));
+    try {
+      const result = isFavorite
+        ? await supabase
+            .from("marketplace_favorites")
+            .delete()
+            .eq("user_id", user.id)
+            .eq("listing_id", id)
+        : await supabase.from("marketplace_favorites").insert({
+            user_id: user.id,
+            listing_id: id,
+          });
+      if (result.error) throw result.error;
+
+      setFavorites((current) => {
+        const next = new Set(current);
+        if (isFavorite) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+      toast.success(isFavorite ? "Removed from saved items" : "Saved item");
+    } catch (error) {
+      console.error("Could not update saved listing:", error);
+      toast.error("Could not update your saved items. Please try again.");
+    } finally {
+      setFavoriteUpdates((current) => {
+        const next = new Set(current);
+        next.delete(id);
+        return next;
+      });
+    }
+  };
+
+  const handleSidebarView = (view: SidebarView) => {
+    if (view === "My Listings" && !user) {
+      setSidebarOpen(false);
+      void navigate({ to: "/signin" });
+      return;
+    }
+    if (view === "Chats" && !user) {
+      setSidebarOpen(false);
+      void navigate({ to: "/signin" });
+      return;
+    }
+    setSidebarView(view);
+    setSidebarOpen(false);
+    if (view === "My Listings" || view === "My Purchases") {
+      setSelectedFilter("All");
+      setSearchTerm("");
+    }
+    if (view === "Browse" || view === "Saved" || view === "My Listings") {
+      window.requestAnimationFrame(scrollToListings);
+    }
+  };
+
+  const handleListingCreated = (listing: ProductView) => {
+    setProducts((current) => [listing, ...current]);
+    setSelectedFilter("All");
+    setSidebarView("Home");
+    scrollToListings();
+  };
+
+  const handleDeleteListing = async () => {
+    const listing = listingToDelete;
+    if (!listing || !user) {
+      toast.error("Sign in to delete your listing.");
+      return;
+    }
+    if (typeof listing.id !== "string" || listing.ownerId !== user.id) {
+      toast.error("You can only delete your own listings.");
+      return;
+    }
+
+    setDeletingListing(true);
+    try {
+      const { data, error } = await supabase
+        .from("marketplace_listings")
+        .delete()
+        .eq("id", listing.id)
+        .eq("owner_id", user.id)
+        .select("id")
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data) throw new Error("The listing no longer exists or cannot be deleted.");
+
+      setProducts((current) => current.filter((product) => product.id !== listing.id));
+      setFavorites((current) => {
+        const next = new Set(current);
+        next.delete(listing.id);
+        return next;
+      });
+      if (selectedProduct?.id === listing.id) setSelectedProduct(null);
+      setListingToDelete(null);
+
+      const { data: cleanup, error: cleanupError } = await supabase.functions.invoke(
+        "storage-management",
+        { body: { action: "cleanup-own" } },
+      );
+      if (cleanupError) {
+        console.error("Listing deleted, but image cleanup remains queued:", cleanupError);
+        toast.warning("Listing deleted. Image cleanup is queued for retry.");
+      } else if (cleanup?.failed) {
+        toast.warning("Listing deleted. Image cleanup is queued for retry.");
+      } else {
+        toast.success("Listing deleted.");
+      }
+    } catch (error) {
+      console.error("Could not delete marketplace listing:", error);
+      toast.error("Could not delete the listing. Please try again.");
+    } finally {
+      setDeletingListing(false);
+    }
+  };
+
+  const openListingDialog = () => {
+    if (!user) {
+      void navigate({ to: "/signin" });
+      return;
+    }
+    setListingDialogOpen(true);
+  };
+
+  const handleSignOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast.error("Could not sign out. Please try again.");
+      return;
+    }
+    setSidebarView("Home");
+    setFavorites(new Set());
+    await navigate({ to: "/" });
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeletingAccount(true);
+    try {
+      const { error } = await supabase.functions.invoke("delete-account");
+      if (error) throw error;
+
+      const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+      if (signOutError) {
+        console.error(
+          "Account was deleted, but the local session could not be cleared:",
+          signOutError,
+        );
+        toast.error("Your account was deleted. Please sign out and clear this browser session.");
+      } else {
+        toast.success("Your account and marketplace data have been deleted.");
+      }
+
+      setDeleteAccountOpen(false);
+      setSidebarView("Home");
+      setFavorites(new Set());
+    } catch (error) {
+      console.error("Could not delete account:", error);
+      toast.error("Could not delete your account. Please try again or contact support.");
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
+  const userName: string | null =
+    String(user?.user_metadata?.["full_name"] ?? "").trim() ||
+    (user?.email ? user.email.split("@")[0] : null) ||
+    null;
+
+  const visibleProducts = useMemo(() => {
+    const normalizedSearch = debouncedSearch.trim().toLowerCase();
+    const minPrice = minimumPrice === "" ? null : Number(minimumPrice);
+    const maxPrice = maximumPrice === "" ? null : Number(maximumPrice);
+    const hasInvalidPriceRange = minPrice !== null && maxPrice !== null && minPrice > maxPrice;
+
+    return products.filter((product) => {
+      const matchesSearch =
+        !normalizedSearch ||
+        product.title.toLowerCase().includes(normalizedSearch) ||
+        product.category.toLowerCase().includes(normalizedSearch) ||
+        product.location.toLowerCase().includes(normalizedSearch);
+      const matchesFilter =
+        selectedFilter === "All" ||
+        (selectedFilter === "Laptops" && product.category === "Laptops & Computers") ||
+        (selectedFilter === "Books" && product.category === "Books & Notes") ||
+        (selectedFilter === "Mobiles" && product.category === "Mobiles & Accessories") ||
+        (selectedFilter === "Furniture" && product.category === "Furniture & Home");
+      const productPrice = Number(product.price.replace(/[^\d.]/g, ""));
+      const matchesPrice =
+        !hasInvalidPriceRange &&
+        Number.isFinite(productPrice) &&
+        (minPrice === null || productPrice >= minPrice) &&
+        (maxPrice === null || productPrice <= maxPrice);
+      const ageInMonths = getItemAgeInMonths(product.purchaseMonth);
+      const matchesAge =
+        itemAgeFilter === "any" ||
+        (ageInMonths !== null &&
+          ((itemAgeFilter === "under-1" && ageInMonths >= 0 && ageInMonths < 12) ||
+            (itemAgeFilter === "1-3" && ageInMonths >= 12 && ageInMonths < 36) ||
+            (itemAgeFilter === "over-3" && ageInMonths >= 36)));
+      const matchesCampus = selectedCampus === "All" || product.location === selectedCampus;
+      const matchesSidebar = sidebarView !== "Saved" || favorites.has(product.id);
+      const matchesMyListings =
+        sidebarView !== "My Listings" || (user && product.ownerId === user.id);
+
+      return (
+        matchesSearch &&
+        matchesFilter &&
+        matchesPrice &&
+        matchesAge &&
+        matchesCampus &&
+        matchesSidebar &&
+        matchesMyListings
+      );
+    });
+  }, [
+    favorites,
+    products,
+    debouncedSearch,
+    selectedFilter,
+    minimumPrice,
+    maximumPrice,
+    itemAgeFilter,
+    selectedCampus,
+    sidebarView,
+    user,
+  ]);
+
+  const activeFilterCount =
+    Number(minimumPrice !== "") +
+    Number(maximumPrice !== "") +
+    Number(itemAgeFilter !== "any") +
+    Number(selectedCampus !== "All") +
+    Number(selectedFilter !== "All") +
+    Number(searchTerm.trim() !== "");
+  const hasInvalidPriceRange =
+    minimumPrice !== "" && maximumPrice !== "" && Number(minimumPrice) > Number(maximumPrice);
+
+  const clearFilters = () => {
+    setMinimumPrice("");
+    setMaximumPrice("");
+    setItemAgeFilter("any");
+    setSelectedCampus("All");
+    setSelectedFilter("All");
+    setSearchTerm("");
+  };
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
+    <div className="flex min-h-screen bg-background">
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <Sidebar
+        sidebarOpen={sidebarOpen}
+        sidebarView={sidebarView}
+        onViewChange={handleSidebarView}
+        onListItem={openListingDialog}
+        onClose={() => setSidebarOpen(false)}
+        userName={userName}
+        userEmail={user?.email ?? null}
+        onSignIn={() => void navigate({ to: "/signin" })}
+        onSignOut={handleSignOut}
       />
+
+      <div className="relative flex min-w-0 flex-1 flex-col lg:ml-64">
+        {/* Top navbar (desktop) */}
+        <div className="lg:flex lg:items-center lg:justify-between lg:px-8 lg:py-4 bg-background border-b border-input sticky top-0 z-20 lg:static">
+          <div className="flex items-center gap-3 px-4 py-3 bg-background lg:hidden">
+            <button
+              type="button"
+              aria-label="Open navigation"
+              onClick={() => setSidebarOpen(true)}
+              className="p-2 text-muted-foreground hover:text-foreground"
+            >
+              <Menu className="size-5" />
+            </button>
+            <Link to="/" className="min-w-0 flex-1" aria-label="OLX Bazaar home">
+              <BrandLogo size="sm" tagline />
+            </Link>
+          </div>
+
+          <div className="flex-1 max-w-2xl px-4 py-3 lg:px-0 lg:py-0">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    setSidebarView("Browse");
+                    scrollToListings();
+                  }
+                }}
+                placeholder="Search for laptops, books, cycles..."
+                className="w-full h-10 pl-10 pr-4 rounded-full border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 px-4 py-3 bg-background lg:px-0 lg:py-0">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Choose campus"
+                  className="flex min-w-0 items-center gap-2 rounded-full border border-input bg-background px-3 py-1.5 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <MapPin className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="max-w-36 truncate text-sm font-medium text-foreground">
+                    <span className="lg:hidden">
+                      {selectedCampus === "All"
+                        ? "All campuses"
+                        : CAMPUSES.find((campus) => campus.value === selectedCampus)?.shortLabel}
+                    </span>
+                    <span className="hidden lg:inline">
+                      {selectedCampus === "All"
+                        ? "All campuses"
+                        : CAMPUSES.find((campus) => campus.value === selectedCampus)?.label}
+                    </span>
+                  </span>
+                  <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>Choose your campus</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuRadioGroup
+                  value={selectedCampus}
+                  onValueChange={(value) => {
+                    if (value === "All") {
+                      setSelectedCampus("All");
+                      return;
+                    }
+                    const campus = CAMPUSES.find((option) => option.value === value);
+                    if (campus) setSelectedCampus(campus.value);
+                  }}
+                >
+                  <DropdownMenuRadioItem value="All">All campuses</DropdownMenuRadioItem>
+                  <DropdownMenuSeparator />
+                  {CAMPUSES.map((campus) => (
+                    <DropdownMenuRadioItem key={campus.value} value={campus.value}>
+                      {campus.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <ThemeToggle />
+            {user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Open profile menu"
+                    className="flex size-9 items-center justify-center rounded-full bg-accent ring-offset-background transition-colors hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  >
+                    <Avatar className="size-9">
+                      <AvatarImage
+                        src={
+                          typeof user.user_metadata["avatar_url"] === "string"
+                            ? user.user_metadata["avatar_url"]
+                            : undefined
+                        }
+                        alt=""
+                      />
+                      <AvatarFallback className="bg-primary/10 text-primary">
+                        <UserCircle className="size-5" />
+                      </AvatarFallback>
+                    </Avatar>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60">
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="truncate text-sm font-semibold">{userName}</div>
+                    <div className="truncate text-xs text-muted-foreground">{user.email}</div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => handleSidebarView("My Listings")}>
+                    <LayoutGrid />
+                    My Listings
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleSidebarView("My Purchases")}>
+                    <ShoppingBag />
+                    My Purchases
+                  </DropdownMenuItem>
+                  {user.app_metadata["role"] === "admin" && (
+                    <DropdownMenuItem onClick={() => setStorageManagementOpen(true)}>
+                      <ShieldCheck />
+                      Storage management
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleSignOut}>
+                    <LogOut />
+                    Log out
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="text-destructive focus:text-destructive"
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      setDeleteAccountOpen(true);
+                    }}
+                  >
+                    <Trash2 />
+                    Delete profile
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button asChild size="sm" variant="outline" className="shrink-0">
+                <Link to="/signin">
+                  <LogIn className="size-4" />
+                  Sign in
+                </Link>
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {sidebarView === "Chats" ? (
+          <ChatRoom user={user} onSignIn={() => void navigate({ to: "/signin" })} />
+        ) : sidebarView === "My Purchases" ? (
+          <section className="flex flex-1 items-center justify-center px-6 py-16 lg:px-8">
+            <div className="w-full max-w-md rounded-2xl border border-dashed border-input px-6 py-12 text-center">
+              <ShoppingBag className="mx-auto size-10 text-muted-foreground" />
+              <h1 className="mt-4 text-xl font-semibold text-foreground">My Purchases</h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Purchase history isn’t tracked yet. Items you buy will appear here once purchases
+                are supported.
+              </p>
+              <Button
+                className="mt-6"
+                onClick={() => {
+                  setSidebarView("Browse");
+                  window.requestAnimationFrame(scrollToListings);
+                }}
+              >
+                Browse marketplace
+              </Button>
+            </div>
+          </section>
+        ) : (
+          <>
+            {/* Hero banner */}
+            <section className="relative px-6 py-8 lg:px-8 lg:py-12">
+              <div className="relative isolate overflow-hidden rounded-2xl border border-input bg-gradient-to-r from-background to-primary/5">
+                <div className="absolute inset-0 -z-10">
+                  <img
+                    src="/images/campus.jpg"
+                    alt="GITAM campus"
+                    className="h-full w-full object-cover opacity-60"
+                    loading="lazy"
+                  />
+                </div>
+                <div className="absolute inset-0 -z-10 bg-gradient-to-r from-background/80 to-transparent" />
+                <div className="flex flex-col lg:flex-row gap-8 lg:gap-0">
+                  <div className="flex-1 py-8 lg:py-12 pr-8 lg:pr-0">
+                    <div className="flex items-center gap-2 mb-3">
+                      <span className="text-xs font-semibold text-primary tracking-wider uppercase">
+                        Campus marketplace
+                      </span>
+                      <span className="w-1 h-1.5 rounded-full bg-primary" />
+                    </div>
+                    <h1 className="text-4xl lg:text-5xl font-bold text-foreground tracking-tight leading-[1.1]">
+                      Buy &amp; Sell <span className="text-primary">within GITAM</span>
+                    </h1>
+                    <p className="mt-4 text-lg text-muted-foreground max-w-md leading-relaxed">
+                      Laptops, books, bikes, furniture and more from your campus community.
+                    </p>
+                    <div className="mt-8 flex flex-wrap gap-3">
+                      <Button className="px-6 py-3 text-base" onClick={openListingDialog}>
+                        <Plus className="size-5 mr-2" />
+                        List Your Item
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="px-6 py-3 text-base"
+                        onClick={scrollToListings}
+                      >
+                        <Search className="size-5 mr-2" />
+                        Browse Items
+                      </Button>
+                    </div>
+                    <div className="mt-8 flex items-center gap-6 text-sm text-muted-foreground">
+                      <div className="flex items-center gap-1">
+                        <LayoutGrid className="size-4" />
+                        <span>12K+ items listed</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <UserCircle className="size-4" />
+                        <span>500+ students</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Leaf className="size-4" />
+                        <span>Zero listing fees</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-3 w-full lg:w-72 lg:py-8">
+                    {FEATURES.map((f) => (
+                      <FeatureCard
+                        key={f.title}
+                        Icon={f.Icon}
+                        title={f.title}
+                        subtitle={f.subtitle}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Browse by category */}
+            <section className="px-6 py-8 lg:px-8">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-foreground">Browse by Category</h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedFilter("All");
+                    setSidebarView("Browse");
+                    scrollToListings();
+                  }}
+                  className="text-sm font-medium text-primary hover:underline"
+                >
+                  View All <ArrowRight className="ml-1 size-3.5" />
+                </button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+                {CATEGORIES.map((cat) => (
+                  <CategoryItem
+                    key={cat.label}
+                    icon={cat.Icon}
+                    label={cat.label}
+                    onClick={() => {
+                      setSelectedFilter(
+                        cat.label === "Laptops & Computers"
+                          ? "Laptops"
+                          : cat.label === "Books & Notes"
+                            ? "Books"
+                            : cat.label === "Mobiles & Accessories"
+                              ? "Mobiles"
+                              : cat.label === "Furniture & Home"
+                                ? "Furniture"
+                                : "All",
+                      );
+                      setSidebarView("Browse");
+                      scrollToListings();
+                    }}
+                  />
+                ))}
+              </div>
+            </section>
+
+            {/* Recently listed */}
+            <section
+              ref={listingsRef}
+              id="recent-listings"
+              className="px-6 py-8 lg:px-8 pb-20 scroll-mt-24"
+            >
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
+                <h2 className="text-xl font-bold text-foreground">
+                  {sidebarView === "My Listings" ? "My Listings" : "Recently Listed"}
+                </h2>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">
+                    {visibleProducts.length} items found
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {["All", "Laptops", "Books", "Mobiles", "Furniture"].map((filter) => (
+                      <button
+                        key={filter}
+                        type="button"
+                        aria-pressed={selectedFilter === filter}
+                        onClick={() => setSelectedFilter(filter)}
+                        className={cn(
+                          "px-3 py-1.5 rounded-full text-sm font-medium transition-colors border",
+                          selectedFilter === filter
+                            ? "bg-primary text-primary-foreground border-transparent"
+                            : "border-input bg-background text-foreground/70 hover:bg-accent hover:text-primary",
+                        )}
+                      >
+                        {filter}
+                      </button>
+                    ))}
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          aria-label="Filter listings"
+                          className="ml-1 gap-2"
+                        >
+                          <Filter className="size-4" />
+                          Filters
+                          {activeFilterCount > 0 && (
+                            <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[11px] text-primary-foreground">
+                              {activeFilterCount}
+                            </span>
+                          )}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        align="end"
+                        className="w-[min(22rem,calc(100vw-2rem))] space-y-4"
+                      >
+                        <div className="flex items-center justify-between">
+                          <h3 className="font-semibold text-foreground">Filter listings</h3>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={clearFilters}
+                            disabled={activeFilterCount === 0}
+                          >
+                            Clear all
+                          </Button>
+                        </div>
+                        <div className="space-y-2">
+                          <span className="text-sm font-medium text-foreground">Price range</span>
+                          <div className="grid grid-cols-2 gap-3">
+                            <label className="space-y-1 text-xs text-muted-foreground">
+                              Minimum
+                              <input
+                                aria-label="Minimum price"
+                                type="number"
+                                min="0"
+                                inputMode="numeric"
+                                value={minimumPrice}
+                                onChange={(event) => setMinimumPrice(event.target.value)}
+                                placeholder="₹0"
+                                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                              />
+                            </label>
+                            <label className="space-y-1 text-xs text-muted-foreground">
+                              Maximum
+                              <input
+                                aria-label="Maximum price"
+                                type="number"
+                                min="0"
+                                inputMode="numeric"
+                                value={maximumPrice}
+                                onChange={(event) => setMaximumPrice(event.target.value)}
+                                placeholder="No limit"
+                                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                              />
+                            </label>
+                          </div>
+                          {hasInvalidPriceRange && (
+                            <p role="alert" className="text-xs text-destructive">
+                              Minimum price must not exceed maximum price.
+                            </p>
+                          )}
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium text-foreground" htmlFor="item-age">
+                            Item age
+                          </label>
+                          <Select
+                            value={itemAgeFilter}
+                            onValueChange={(value) => {
+                              if (
+                                value === "any" ||
+                                value === "under-1" ||
+                                value === "1-3" ||
+                                value === "over-3"
+                              ) {
+                                setItemAgeFilter(value);
+                              }
+                            }}
+                          >
+                            <SelectTrigger id="item-age" className="h-10">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="any">Any age</SelectItem>
+                              <SelectItem value="under-1">Under 1 year</SelectItem>
+                              <SelectItem value="1-3">1–3 years</SelectItem>
+                              <SelectItem value="over-3">Over 3 years</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <p className="text-xs text-muted-foreground">
+                            Based on when the item was bought.
+                          </p>
+                        </div>
+                        <div className="space-y-2">
+                          <label
+                            className="text-sm font-medium text-foreground"
+                            htmlFor="campus-filter"
+                          >
+                            Campus
+                          </label>
+                          <Select
+                            value={selectedCampus}
+                            onValueChange={(value) => {
+                              if (value === "All") {
+                                setSelectedCampus("All");
+                                return;
+                              }
+                              const campus = CAMPUSES.find((option) => option.value === value);
+                              if (campus) setSelectedCampus(campus.value);
+                            }}
+                          >
+                            <SelectTrigger id="campus-filter" className="h-10">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="All">All campuses</SelectItem>
+                              {CAMPUSES.map((campus) => (
+                                <SelectItem key={campus.value} value={campus.value}>
+                                  {campus.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                {loading
+                  ? Array.from({ length: 8 }).map((_, i) => <ProductSkeleton key={i} />)
+                  : visibleProducts.map((item) => (
+                      <ProductCard
+                        key={item.id}
+                        item={item}
+                        isFavorite={favorites.has(item.id)}
+                        onFavorite={() => toggleFavorite(item.id)}
+                        onOpenDetails={() => setSelectedProduct(item)}
+                        {...(sidebarView === "My Listings" && item.ownerId === user?.id
+                          ? { onDelete: () => setListingToDelete(item) }
+                          : {})}
+                        isNew={item.time === "Just now" || item.time === "Recently listed"}
+                      />
+                    ))}
+              </div>
+              {visibleProducts.length === 0 && !loading && (
+                <div className="rounded-xl border border-dashed border-input px-6 py-12 text-center">
+                  {sidebarView === "Saved" ? (
+                    <>
+                      <h3 className="font-semibold text-foreground">No saved items yet</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        Favorite listings will appear here.
+                      </p>
+                    </>
+                  ) : sidebarView === "My Listings" ? (
+                    <>
+                      <h3 className="font-semibold text-foreground">
+                        You haven’t listed anything yet
+                      </h3>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        Your marketplace listings will appear here.
+                      </p>
+                      <Button className="mt-6" onClick={openListingDialog}>
+                        <Plus className="size-4 mr-2" />
+                        List an item
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <h3 className="font-semibold text-foreground">No listings found</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        Try another search or category.
+                      </p>
+                      <Button
+                        className="mt-6"
+                        onClick={() => {
+                          setSidebarView("Home");
+                          openListingDialog();
+                        }}
+                      >
+                        <Plus className="size-4 mr-2" />
+                        List your first item
+                      </Button>
+                    </>
+                  )}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+
+        <footer className="border-t border-input bg-background px-6 py-6 lg:px-8">
+          <div className="flex items-center gap-2">
+            <Leaf className="size-4 text-primary" />
+            <span className="text-sm text-muted-foreground">Reuse · Save · Reduce Waste</span>
+          </div>
+        </footer>
+
+        {scrolled && (
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            aria-label="Scroll to top"
+            className="fixed bottom-6 right-6 z-50 rounded-full bg-primary p-3 shadow-lg text-primary-foreground hover:bg-primary/90 transition-colors"
+          >
+            <ArrowUp className="size-5" />
+          </button>
+        )}
+
+        <ListingDialog
+          open={listingDialogOpen}
+          onOpenChange={setListingDialogOpen}
+          defaultLocation={selectedCampus === "All" ? DEFAULT_CAMPUS : selectedCampus}
+          categories={CATEGORIES}
+          onListingCreated={handleListingCreated}
+        />
+        <ProductDetailsDialog
+          item={selectedProduct}
+          open={selectedProduct !== null}
+          onOpenChange={(open) => {
+            if (!open) setSelectedProduct(null);
+          }}
+          userId={user?.id ?? null}
+          onSignIn={() => {
+            setSelectedProduct(null);
+            void navigate({ to: "/signin" });
+          }}
+        />
+        <StorageManagementDialog
+          open={storageManagementOpen}
+          onOpenChange={setStorageManagementOpen}
+        />
+        <AlertDialog
+          open={listingToDelete !== null}
+          onOpenChange={(open) => {
+            if (!open && !deletingListing) setListingToDelete(null);
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete this listing?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This permanently removes “{listingToDelete?.title}” and its uploaded photo. This
+                cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={deletingListing}>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={deletingListing}
+                onClick={(event) => {
+                  event.preventDefault();
+                  void handleDeleteListing();
+                }}
+              >
+                {deletingListing ? "Deleting..." : "Delete listing"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+        <AlertDialog open={deleteAccountOpen} onOpenChange={setDeleteAccountOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This permanently deletes your account, profile, listings, saved items, chat
+                messages, and uploaded images. This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={deletingAccount}>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                disabled={deletingAccount}
+                onClick={(event) => {
+                  event.preventDefault();
+                  void handleDeleteAccount();
+                }}
+              >
+                {deletingAccount ? "Deleting..." : "Delete account"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+        <Toaster />
+      </div>
     </div>
   );
 }

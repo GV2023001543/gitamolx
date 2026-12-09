@@ -1,24 +1,26 @@
-# Supabase Calculator
+# OLX Bazaar
 
-I want same exact UI and connect the supbase and use calculator 12 to store user data
-
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/64b05b9a-f21c-4380-aa89-8d98cf5dbfaa).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+OLX Bazaar is a campus marketplace for GITAM students to buy and sell pre-owned
+books, electronics, cycles, and other essentials.
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Use Node.js 22.12 or newer and npm:
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+npm install
 npm run dev
+npm run build
+npm test
+npm run lint
 ```
+
+## Environment
+
+Configure the Supabase URL and publishable key as `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_PUBLISHABLE_KEY` for the browser. Server-side functions also
+require `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Keep
+`SUPABASE_SERVICE_ROLE_KEY` server-only.
+
+Database migrations use `DATABASE_URL`. Scheduled-job authentication uses
+`CRON_SECRET` and, when rotating a secret, `CRON_SECRET_PREVIOUS`.

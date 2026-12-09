@@ -1,0 +1,4 @@
+install=0 build=1 tsc=2
+install=0 build=0 tsc=0
+install=0 build=0 tsc=0
+install=0 build=0 tsc=0
