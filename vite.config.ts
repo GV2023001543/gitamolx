@@ -1,11 +1,12 @@
+
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
-import { nitro } from "nitro/vite";
+import netlify from "@netlify/vite-plugin-tanstack-start";
 import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
-export default defineConfig(({ command }) => ({
+export default defineConfig({
   plugins: [
     tailwindcss(),
     tsconfigPaths({ projects: ["./tsconfig.json"] }),
@@ -19,25 +20,10 @@ export default defineConfig(({ command }) => ({
       },
       server: { entry: "server" },
     }),
-    ...(command === "build"
-      ? [
-          nitro({
-            preset: "cloudflare-module",
-            output: {
-              dir: "dist",
-              serverDir: "dist/server",
-              publicDir: "dist/client",
-            },
-            cloudflare: {
-              nodeCompat: true,
-              deployConfig: true,
-            },
-          }),
-        ]
-      : []),
+    netlify(),
     viteReact(),
   ],
   resolve: {
     dedupe: ["react", "react-dom"],
   },
-}));
+});
