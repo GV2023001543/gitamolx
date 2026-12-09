@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796809165708,
+      "tag": "0000_marketplace_listings_and_saved_items",
+      "breakpoints": true
+    }
+  ]
+}
