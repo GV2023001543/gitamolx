@@ -53,6 +53,7 @@ import {
   Dumbbell,
   Filter,
   Headphones,
+  Heart,
   LayoutGrid,
   Leaf,
   Laptop,
@@ -756,7 +757,7 @@ export function Index() {
 
       <div className="relative flex min-w-0 flex-1 flex-col lg:ml-64">
         {/* Top navbar */}
-        <div className="sticky top-0 z-20 border-b border-input bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85 lg:static lg:flex lg:items-center lg:justify-between lg:gap-4 lg:px-8 lg:py-4">
+        <div className="sticky top-0 z-20 border-b border-border/70 bg-background/90 shadow-sm shadow-black/[0.02] backdrop-blur-md supports-[backdrop-filter]:bg-background/80 lg:static lg:flex lg:items-center lg:justify-between lg:gap-4 lg:px-8 lg:py-4">
           <div className="flex items-center justify-between gap-3 px-4 py-2.5 lg:hidden">
             <div className="flex min-w-0 items-center gap-2.5">
               <button
@@ -782,8 +783,8 @@ export function Index() {
           </div>
 
           <div className="flex flex-1 items-center gap-2 px-4 pb-3 lg:max-w-3xl lg:gap-3 lg:px-0 lg:pb-0">
-            <div className="relative min-w-0 flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+            <div className="relative min-w-0 flex-1 rounded-full border border-input bg-muted/50 transition-all focus-within:border-primary/50 focus-within:bg-background focus-within:ring-2 focus-within:ring-primary/25">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
               <input
                 type="text"
                 value={searchTerm}
@@ -795,7 +796,7 @@ export function Index() {
                   }
                 }}
                 placeholder="Search laptops, books, cycles..."
-                className="w-full h-10 pl-9 pr-4 rounded-full border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                className="h-11 w-full rounded-full bg-transparent pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
               />
             </div>
 
@@ -804,7 +805,7 @@ export function Index() {
                 <button
                   type="button"
                   aria-label="Choose campus"
-                  className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-input bg-background px-3 text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-input bg-background px-3.5 text-sm shadow-sm transition-colors hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <MapPin className="size-4 shrink-0 text-muted-foreground" />
                   <span className="max-w-28 truncate font-medium text-foreground sm:max-w-36">
@@ -856,7 +857,7 @@ export function Index() {
                   <button
                     type="button"
                     aria-label="Open profile menu"
-                    className="flex size-9 items-center justify-center rounded-full bg-accent ring-offset-background transition-colors hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    className="flex size-10 items-center justify-center rounded-full bg-accent ring-1 ring-primary/20 ring-offset-background transition-all hover:bg-accent/70 hover:ring-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     <Avatar className="size-9">
                       <AvatarImage
@@ -929,7 +930,7 @@ export function Index() {
           <ChatRoom user={user} onSignIn={() => void navigate({ to: "/signin" })} />
         ) : sidebarView === "My Purchases" ? (
           <section className="flex flex-1 items-center justify-center px-6 py-16 lg:px-8">
-            <div className="w-full max-w-md rounded-2xl border border-dashed border-input px-6 py-12 text-center">
+            <div className="w-full max-w-md rounded-2xl border border-dashed border-input bg-card/60 px-6 py-12 text-center shadow-sm">
               <ShoppingBag className="mx-auto size-10 text-muted-foreground" />
               <h1 className="mt-4 text-xl font-semibold text-foreground">My Purchases</h1>
               <p className="mt-2 text-sm text-muted-foreground">
@@ -950,78 +951,94 @@ export function Index() {
         ) : (
           <>
             {/* Hero banner */}
-            <section className="relative px-6 py-8 lg:px-8 lg:py-12">
-              <div className="relative isolate overflow-hidden rounded-2xl border border-input bg-gradient-to-r from-background to-primary/5">
-                <div className="absolute inset-0 -z-10">
-                  <img
-                    src="/images/campus.jpg"
-                    alt="GITAM campus"
-                    className="h-full w-full object-cover opacity-85"
-                    loading="lazy"
-                  />
-                </div>
-                <div className="absolute inset-0 -z-10 bg-gradient-to-r from-background/90 via-background/50 to-transparent" />
-                <div className="flex flex-col gap-8 p-6 sm:p-8 lg:flex-row lg:items-center lg:p-10">
+            <section className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+              <div className="relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#3B0A8A] via-[#6B20EA] to-[#8B35FF] shadow-xl shadow-violet-950/25">
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 opacity-25 [background-image:radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.5)_1px,transparent_0)] [background-size:22px_22px]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute -right-20 -top-24 size-80 rounded-full bg-fuchsia-400/30 blur-3xl"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute -bottom-28 left-1/4 size-80 rounded-full bg-violet-300/20 blur-3xl"
+                />
+                <div className="relative flex flex-col gap-8 p-6 sm:p-8 lg:flex-row lg:items-center lg:gap-10 lg:p-10">
                   <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="text-xs font-semibold text-primary tracking-wider uppercase">
-                        Campus marketplace
-                      </span>
-                      <span className="w-1 h-1.5 rounded-full bg-primary" />
-                    </div>
-                    <h1 className="text-4xl lg:text-5xl font-bold text-foreground tracking-tight leading-[1.1]">
-                      Buy &amp; Sell <span className="text-primary">within GITAM</span>
+                    <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-white">
+                      <span className="size-1.5 rounded-full bg-white" />
+                      Campus marketplace
+                    </span>
+                    <h1 className="mt-5 text-4xl font-bold leading-[1.05] tracking-tight text-white sm:text-5xl">
+                      Buy &amp; Sell <span className="text-violet-200">within GITAM</span>
                     </h1>
-                    <p className="mt-4 text-lg text-muted-foreground max-w-md leading-relaxed">
+                    <p className="mt-4 max-w-md text-lg leading-relaxed text-violet-100/90">
                       Laptops, books, bikes, furniture and more from your campus community.
                     </p>
                     <div className="mt-8 flex flex-wrap gap-3">
-                      <Button className="px-6 py-3 text-base" onClick={openListingDialog}>
+                      <Button
+                        className="h-12 rounded-xl bg-white px-6 text-base font-semibold text-violet-700 shadow-lg hover:bg-violet-50"
+                        onClick={openListingDialog}
+                      >
                         <Plus className="size-5 mr-2" />
                         List Your Item
                       </Button>
                       <Button
                         variant="outline"
-                        className="px-6 py-3 text-base"
+                        className="h-12 rounded-xl border-white/30 bg-white/10 px-6 text-base font-semibold text-white backdrop-blur hover:bg-white/20 hover:text-white"
                         onClick={scrollToListings}
                       >
                         <Search className="size-5 mr-2" />
                         Browse Items
                       </Button>
                     </div>
-                    <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-                      <div className="flex items-center gap-1.5">
-                        <LayoutGrid className="size-4 text-primary" />
-                        <span>{products.length} active listings</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <MapPin className="size-4 text-primary" />
-                        <span>3 GITAM campuses</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <Leaf className="size-4 text-primary" />
-                        <span>Zero listing fees</span>
-                      </div>
+                    <div className="mt-8 flex flex-wrap items-center gap-2 text-sm">
+                      <span className="flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 font-medium text-white/90 backdrop-blur">
+                        <LayoutGrid className="size-4 text-violet-200" />
+                        {products.length} active listings
+                      </span>
+                      <span className="flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 font-medium text-white/90 backdrop-blur">
+                        <MapPin className="size-4 text-violet-200" />3 GITAM campuses
+                      </span>
+                      <span className="flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 font-medium text-white/90 backdrop-blur">
+                        <Leaf className="size-4 text-violet-200" />
+                        Zero listing fees
+                      </span>
                     </div>
                   </div>
-                  <div className="flex flex-col gap-3 w-full lg:w-72 lg:py-8">
-                    {FEATURES.map((f) => (
-                      <FeatureCard
-                        key={f.title}
-                        Icon={f.Icon}
-                        title={f.title}
-                        subtitle={f.subtitle}
-                      />
-                    ))}
-                  </div>
+                  <figure className="relative w-full shrink-0 overflow-hidden rounded-2xl ring-1 ring-white/30 shadow-2xl lg:w-[340px]">
+                    <img
+                      src="/images/campus.jpg"
+                      alt="GITAM campus"
+                      className="aspect-[4/3] h-full w-full object-cover"
+                      loading="lazy"
+                    />
+                    <figcaption className="absolute bottom-3 left-3 rounded-full bg-black/45 px-3 py-1 text-xs font-medium text-white backdrop-blur">
+                      GITAM, Visakhapatnam
+                    </figcaption>
+                  </figure>
                 </div>
+              </div>
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {FEATURES.map((f) => (
+                  <FeatureCard key={f.title} Icon={f.Icon} title={f.title} subtitle={f.subtitle} />
+                ))}
               </div>
             </section>
 
             {/* Browse by category */}
-            <section className="px-6 py-8 lg:px-8">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-bold text-foreground">Browse by Category</h2>
+            <section className="mx-auto w-full max-w-7xl px-6 py-5 lg:px-8">
+              <div className="mb-5 flex items-end justify-between gap-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+                    Categories
+                  </p>
+                  <h2 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
+                    Browse by Category
+                  </h2>
+                </div>
                 <button
                   type="button"
                   onClick={() => {
@@ -1029,7 +1046,7 @@ export function Index() {
                     setSidebarView("Browse");
                     scrollToListings();
                   }}
-                  className="text-sm font-medium text-primary hover:underline"
+                  className="inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-sm font-medium text-primary transition-colors hover:bg-primary/10"
                 >
                   View All <ArrowRight className="ml-1 size-3.5" />
                 </button>
@@ -1071,17 +1088,22 @@ export function Index() {
             <section
               ref={listingsRef}
               id="recent-listings"
-              className="px-6 py-8 lg:px-8 pb-20 scroll-mt-24"
+              className="mx-auto w-full max-w-7xl px-6 py-5 pb-20 lg:px-8 scroll-mt-24"
             >
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
-                <h2 className="text-xl font-bold text-foreground">
-                  {sidebarView === "My Listings" ? "My Listings" : "Recently Listed"}
-                </h2>
+              <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+                    Marketplace
+                  </p>
+                  <h2 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
+                    {sidebarView === "My Listings" ? "My Listings" : "Recently Listed"}
+                  </h2>
+                </div>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <span className="text-sm text-muted-foreground">
+                  <span className="rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-muted-foreground">
                     {visibleProducts.length} items found
                   </span>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap items-center gap-2 rounded-full border border-input bg-card p-1.5 shadow-sm">
                     {["All", "Laptops", "Books", "Mobiles", "Furniture"].map((filter) => (
                       <button
                         key={filter}
@@ -1089,10 +1111,10 @@ export function Index() {
                         aria-pressed={selectedFilter === filter}
                         onClick={() => setSelectedFilter(filter)}
                         className={cn(
-                          "px-3 py-1.5 rounded-full text-sm font-medium transition-colors border",
+                          "rounded-full px-3.5 py-1.5 text-sm font-medium transition-all",
                           selectedFilter === filter
-                            ? "bg-primary text-primary-foreground border-transparent"
-                            : "border-input bg-background text-foreground/70 hover:bg-accent hover:text-primary",
+                            ? "bg-primary text-primary-foreground shadow-sm shadow-primary/30"
+                            : "text-muted-foreground hover:bg-accent hover:text-primary",
                         )}
                       >
                         {filter}
@@ -1293,35 +1315,49 @@ export function Index() {
                     ))}
               </div>
               {visibleProducts.length === 0 && !loading && (
-                <div className="rounded-xl border border-dashed border-input px-6 py-12 text-center">
+                <div className="card-soft mx-auto max-w-lg rounded-3xl border border-input bg-card px-6 py-14 text-center">
+                  <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-[#6B20EA] to-[#8B35FF] text-white shadow-lg shadow-primary/25">
+                    {sidebarView === "Saved" ? (
+                      <Heart className="size-6" />
+                    ) : (
+                      <ShoppingBag className="size-6" />
+                    )}
+                  </div>
                   {sidebarView === "Saved" ? (
                     <>
-                      <h3 className="font-semibold text-foreground">No saved items yet</h3>
-                      <p className="mt-1 text-sm text-muted-foreground">
+                      <h3 className="mt-5 text-lg font-bold tracking-tight text-foreground">
+                        No saved items yet
+                      </h3>
+                      <p className="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-muted-foreground">
                         Favorite listings will appear here.
                       </p>
                     </>
                   ) : sidebarView === "My Listings" ? (
                     <>
-                      <h3 className="font-semibold text-foreground">
+                      <h3 className="mt-5 text-lg font-bold tracking-tight text-foreground">
                         You haven’t listed anything yet
                       </h3>
-                      <p className="mt-1 text-sm text-muted-foreground">
+                      <p className="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-muted-foreground">
                         Your marketplace listings will appear here.
                       </p>
-                      <Button className="mt-6" onClick={openListingDialog}>
+                      <Button
+                        className="mt-6 h-11 rounded-xl px-5 font-semibold shadow-md shadow-primary/25"
+                        onClick={openListingDialog}
+                      >
                         <Plus className="size-4 mr-2" />
                         List an item
                       </Button>
                     </>
                   ) : (
                     <>
-                      <h3 className="font-semibold text-foreground">No listings found</h3>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        Try another search or category.
+                      <h3 className="mt-5 text-lg font-bold tracking-tight text-foreground">
+                        No listings found
+                      </h3>
+                      <p className="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-muted-foreground">
+                        Try another search or category — or be the first to list an item.
                       </p>
                       <Button
-                        className="mt-6"
+                        className="mt-6 h-11 rounded-xl px-5 font-semibold shadow-md shadow-primary/25"
                         onClick={() => {
                           setSidebarView("Home");
                           openListingDialog();
@@ -1338,8 +1374,8 @@ export function Index() {
           </>
         )}
 
-        <footer className="border-t border-input bg-background px-6 py-6 lg:px-8">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <footer className="border-t border-input bg-muted/40 px-6 py-6 lg:px-8">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
               <Leaf className="size-4 text-primary" />
               <span className="text-sm text-muted-foreground">
@@ -1365,7 +1401,7 @@ export function Index() {
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             aria-label="Scroll to top"
-            className="fixed bottom-6 right-6 z-50 rounded-full bg-primary p-3 shadow-lg text-primary-foreground hover:bg-primary/90 transition-colors"
+            className="fixed bottom-6 right-6 z-50 rounded-full bg-primary p-3 text-primary-foreground shadow-lg shadow-primary/30 transition-all hover:-translate-y-0.5 hover:bg-primary/90"
           >
             <ArrowUp className="size-5" />
           </button>

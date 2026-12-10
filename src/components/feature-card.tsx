@@ -10,8 +10,8 @@ export function FeatureCard({
   subtitle: string;
 }) {
   return (
-    <div className="flex items-center gap-3.5 rounded-xl border border-input bg-background/90 p-3.5 shadow-xs backdrop-blur-sm lg:flex-col lg:items-center lg:p-4 lg:text-center">
-      <div className="shrink-0 rounded-lg bg-primary/10 p-2.5 text-primary">
+    <div className="card-soft flex items-center gap-3.5 rounded-2xl border border-input bg-card p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+      <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#6B20EA] to-[#8B35FF] text-white shadow-sm shadow-primary/30">
         <Icon className="size-5" />
       </div>
       <div className="min-w-0">
