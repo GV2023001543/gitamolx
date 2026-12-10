@@ -41,7 +41,10 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null;
+          created_at: string;
           display_name: string;
+          email: string | null;
+          full_name: string;
           id: string;
           phone_number: string | null;
           roll_number: string | null;
@@ -49,7 +52,10 @@ export type Database = {
         };
         Insert: {
           avatar_url?: string | null;
+          created_at?: string;
           display_name: string;
+          email?: string | null;
+          full_name?: string;
           id: string;
           phone_number?: string | null;
           roll_number?: string | null;
@@ -57,7 +63,10 @@ export type Database = {
         };
         Update: {
           avatar_url?: string | null;
+          created_at?: string;
           display_name?: string;
+          email?: string | null;
+          full_name?: string;
           id?: string;
           phone_number?: string | null;
           roll_number?: string | null;
@@ -168,6 +177,8 @@ export type Database = {
           original_price: number | null;
           price: number;
           purchase_month: string | null;
+          seller_id: string;
+          status: string;
           title: string;
         };
         ComputedFields: never;
@@ -182,6 +193,8 @@ export type Database = {
           original_price?: number | null;
           price: number;
           purchase_month?: string | null;
+          seller_id?: string;
+          status?: string;
           title: string;
         };
         Update: {
@@ -195,6 +208,8 @@ export type Database = {
           original_price?: number | null;
           price?: number;
           purchase_month?: string | null;
+          seller_id?: string;
+          status?: string;
           title?: string;
         };
         Relationships: [];
@@ -211,9 +226,38 @@ export type Database = {
         Returns: {
           avatar_url: string | null;
           display_name: string;
+          email: string | null;
+          full_name: string | null;
           phone_number: string | null;
           roll_number: string | null;
           seller_id: string;
+        }[];
+      };
+      upsert_my_profile: {
+        Args: {
+          p_full_name: string;
+          p_phone_number: string;
+          p_roll_number: string;
+        };
+        Returns: {
+          avatar_url: string | null;
+          display_name: string;
+          email: string | null;
+          full_name: string;
+          id: string;
+          phone_number: string | null;
+          roll_number: string | null;
+          updated_at: string;
+        }[];
+      };
+      update_listing_status: {
+        Args: {
+          p_listing_id: string;
+          p_status: string;
+        };
+        Returns: {
+          id: string;
+          status: string;
         }[];
       };
       save_marketplace_seller_contact: {

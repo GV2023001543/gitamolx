@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
+  BadgeCheck,
   CalendarDays,
   ExternalLink,
   Heart,
+  Mail,
   MapPin,
   Phone,
   Tag,
@@ -11,6 +13,8 @@ import {
   ZoomIn,
 } from "lucide-react";
 import { toast } from "sonner";
+import { isGitamEmail, LISTING_STATUS_META, type ListingStatus } from "@/lib/gitam";
+import { ListingStatusBadge } from "@/components/listing-status";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -29,6 +33,8 @@ import { cn } from "@/lib/utils";
 type SellerDetails = {
   avatar_url: string | null;
   display_name: string;
+  full_name: string | null;
+  email: string | null;
   phone_number: string | null;
   roll_number: string | null;
   seller_id: string;
@@ -220,13 +226,16 @@ export function ProductDetailsDialog({
   const productImages = item.images?.length ? item.images : [item.image];
   const productThumbnails = item.thumbnails?.length ? item.thumbnails : productImages;
   const selectedImage = productImages[selectedImageIndex] ?? item.image;
+  const sellerName = seller?.full_name?.trim() || seller?.display_name || "";
   const sellerInitials =
-    seller?.display_name
+    sellerName
       .split(/\s+/)
       .map((part) => part[0])
       .join("")
       .slice(0, 2)
       .toUpperCase() || "OB";
+  const sellerStatus = (item.status ?? "available") as ListingStatus;
+  const sellerVerified = seller?.email ? isGitamEmail(seller.email) : false;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -307,7 +316,20 @@ export function ProductDetailsDialog({
 
             <div className="space-y-4">
               <section className="rounded-xl border border-input p-4">
-                <p className="text-2xl font-bold text-foreground">{item.price}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ListingStatusBadge status={sellerStatus} />
+                  {sellerStatus === "sold" && (
+                    <span className="text-xs font-medium text-muted-foreground">
+                      This item has been sold and is not purchasable.
+                    </span>
+                  )}
+                  {sellerStatus === "in_progress" && (
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {LISTING_STATUS_META.in_progress.description}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-3 text-2xl font-bold text-foreground">{item.price}</p>
                 {item.originalPrice != null && (
                   <p className="mt-1 text-sm text-muted-foreground">
                     Original price: ₹{item.originalPrice.toLocaleString("en-IN")}
@@ -345,8 +367,11 @@ export function ProductDetailsDialog({
                 </div>
               </section>
 
-              <section className="rounded-xl border border-input p-4">
-                <h3 className="text-sm font-semibold">Seller</h3>
+              <section
+                className="rounded-xl border border-input p-4"
+                aria-label="Seller information"
+              >
+                <h3 className="text-sm font-semibold">Seller Information</h3>
                 {!userId ? (
                   <div className="mt-3 space-y-3">
                     <p className="text-sm text-muted-foreground">
@@ -366,18 +391,38 @@ export function ProductDetailsDialog({
                         <AvatarFallback>{sellerInitials}</AvatarFallback>
                       </Avatar>
                       <div>
-                        <p className="font-medium">{seller.display_name}</p>
-                        <p className="text-xs text-muted-foreground">GITAM student</p>
+                        <p className="font-medium">{sellerName}</p>
+                        <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                          {sellerVerified ? (
+                            <>
+                              <BadgeCheck className="size-3.5 text-emerald-600" />
+                              Verified GITAM seller
+                            </>
+                          ) : (
+                            "GITAM student"
+                          )}
+                        </p>
                       </div>
                     </div>
                     <div className="space-y-2 text-sm">
+                      {seller.email ? (
+                        <a
+                          href={`mailto:${seller.email}`}
+                          className="flex items-center gap-2 break-all text-primary hover:underline"
+                        >
+                          <Mail className="size-4 shrink-0" />
+                          {seller.email}
+                        </a>
+                      ) : (
+                        <p className="text-muted-foreground">Email not available.</p>
+                      )}
                       {seller.phone_number ? (
                         <a
-                          href={`tel:${seller.phone_number}`}
+                          href={`tel:+91${seller.phone_number}`}
                           className="flex items-center gap-2 text-primary hover:underline"
                         >
                           <Phone className="size-4" />
-                          {seller.phone_number}
+                          +91 {seller.phone_number}
                         </a>
                       ) : (
                         <p className="text-muted-foreground">Phone number not available.</p>

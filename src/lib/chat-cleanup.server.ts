@@ -5,7 +5,11 @@ const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type ChatCleanupOptions = {
   dryRun?: boolean;
+  mode?: ChatResetMode;
 };
+
+// Pre-existing missing export: src/server.ts imports this type.
+export type ChatResetMode = "all" | "older-than-7d";
 
 export type ChatCleanupResult = {
   dryRun: boolean;
@@ -20,7 +24,11 @@ export async function resetPublicChat(
   options: ChatCleanupOptions = {},
 ): Promise<ChatCleanupResult> {
   const dryRun = options.dryRun === true;
-  const cutoff = new Date(Date.now() - ONE_WEEK_MS).toISOString();
+  // "all" clears every message; the default clears only messages older than a week.
+  const cutoff =
+    options.mode === "all"
+      ? new Date().toISOString()
+      : new Date(Date.now() - ONE_WEEK_MS).toISOString();
 
   const { data: rows, error: selectError } = await supabaseAdmin
     .from("community_messages")

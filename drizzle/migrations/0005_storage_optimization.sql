@@ -153,18 +153,22 @@ AS $function$
 DECLARE
   marker text := '/storage/v1/object/public/marketplace-listing-images/';
   marker_position integer;
-  object_path text;
+  -- Renamed from object_path (2026-12-10): the old name collided with the
+  -- marketplace_storage_cleanup_queue.object_path column, causing Postgres
+  -- error 42702 "column reference object_path is ambiguous" on DELETE of
+  -- any listing with a full storage image_url.
+  extracted_path text;
 BEGIN
   marker_position := strpos(OLD.image_url, marker);
   IF marker_position > 0 THEN
-    object_path := substring(
+    extracted_path := substring(
       OLD.image_url
       FROM marker_position + length(marker)
     );
-    IF left(object_path, length(OLD.owner_id::text) + 1) = OLD.owner_id::text || '/' THEN
+    IF left(extracted_path, length(OLD.owner_id::text) + 1) = OLD.owner_id::text || '/' THEN
       INSERT INTO public.marketplace_storage_cleanup_queue
         (bucket_id, object_path, owner_id)
-      VALUES ('marketplace-listing-images', object_path, OLD.owner_id)
+      VALUES ('marketplace-listing-images', extracted_path, OLD.owner_id)
       ON CONFLICT (bucket_id, object_path) DO UPDATE
       SET owner_id = EXCLUDED.owner_id,
           attempts = 0,

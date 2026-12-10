@@ -3,6 +3,7 @@ import { ArrowRight, MapPin, Package } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { Button } from "@/components/ui/button";
 import { getPublicListingsByCategory } from "@/lib/public-listings";
+import { ListingStatusBadge } from "@/components/listing-status";
 import {
   buildBreadcrumbSchema,
   buildPageHead,
@@ -128,6 +129,11 @@ function CategoryPage() {
                         />
                       </div>
                       <div className="p-4">
+                        {item.status !== "available" && (
+                          <div className="mb-2">
+                            <ListingStatusBadge status={item.status} />
+                          </div>
+                        )}
                         <h2 className="line-clamp-2 font-medium text-[#26211d]">{item.title}</h2>
                         <p className="mt-2 text-lg font-bold text-[#26211d]">
                           ₹{item.price.toLocaleString("en-IN")}

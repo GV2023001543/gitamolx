@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, CalendarDays, MapPin, Tag } from "lucide-react";
+import { ArrowLeft, BadgeCheck, CalendarDays, MapPin, Tag } from "lucide-react";
+import { LISTING_STATUS_META } from "@/lib/gitam";
+import { ListingStatusBadge } from "@/components/listing-status";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { Button } from "@/components/ui/button";
 import { getPublicListingById } from "@/lib/public-listings";
@@ -170,10 +172,23 @@ function PublicListingDetailPage() {
             </div>
 
             <div className="rounded-xl border border-[#e5ded5] bg-[#fffdf9] p-6 sm:p-7">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#efe9f2] px-3 py-1 text-xs font-semibold text-[#5b3777]">
-                <Tag className="size-3.5" />
-                <span>{listing.category}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#efe9f2] px-3 py-1 text-xs font-semibold text-[#5b3777]">
+                  <Tag className="size-3.5" />
+                  <span>{listing.category}</span>
+                </div>
+                <ListingStatusBadge status={listing.status} />
               </div>
+              {listing.status === "sold" && (
+                <p className="mt-3 text-sm font-medium text-[#5e5853]">
+                  This item has been sold and is not purchasable.
+                </p>
+              )}
+              {listing.status === "in_progress" && (
+                <p className="mt-3 text-sm text-[#5e5853]">
+                  {LISTING_STATUS_META.in_progress.description}
+                </p>
+              )}
 
               <h1 className="mt-3 font-serif text-2xl font-medium tracking-tight text-[#26211d] sm:text-3xl">
                 {listing.title}
@@ -207,6 +222,29 @@ function PublicListingDetailPage() {
                 <p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#5e5853]">
                   {listing.description?.trim() ||
                     `Pre-owned ${listing.title} listed in ${listing.category} at ${listing.location} on OLXBazaar.store.`}
+                </p>
+              </div>
+
+              <div className="mt-6 rounded-xl border border-[#e5ded5] bg-[#f7f4ef] p-4">
+                <h2 className="font-serif text-lg font-medium text-[#26211d]">
+                  Seller Information
+                </h2>
+                {listing.sellerName ? (
+                  <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[#5e5853]">
+                    <span className="font-medium text-[#26211d]">{listing.sellerName}</span>
+                    {listing.sellerVerifiedGitam && (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                        <BadgeCheck className="size-4" />
+                        Verified GITAM seller
+                      </span>
+                    )}
+                  </p>
+                ) : (
+                  <p className="mt-2 text-sm text-[#5e5853]">Seller details are not available.</p>
+                )}
+                <p className="mt-1 text-xs leading-5 text-[#756d65]">
+                  Phone number, GITAM email and roll number are shown to signed-in users in the
+                  marketplace.
                 </p>
               </div>
 

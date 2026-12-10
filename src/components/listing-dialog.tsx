@@ -4,6 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 
 import { supabase } from "@/integrations/supabase/client";
+import { isProfileComplete } from "@/lib/gitam";
+import { fetchMyProfile, type SellerProfile } from "@/lib/profile";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -34,17 +36,10 @@ const listingSchema = z.object({
   location: z.string().min(1, "Location is required."),
   category: z.string().min(1, "Select a category."),
   description: z.string().optional(),
-  phoneNumber: z
-    .string()
-    .trim()
-    .min(1, "Enter your phone number.")
-    .transform((value) => value.replace(/[\s()-]/g, ""))
-    .refine((value) => /^\+?[1-9][0-9]{6,14}$/.test(value), "Enter a valid phone number."),
-  rollNumber: z
-    .string()
-    .trim()
-    .min(1, "Enter your GITAM roll number.")
-    .max(64, "Roll number must be 64 characters or fewer."),
+  // Seller name / email / phone / roll number are NOT collected here any
+  // more — they come automatically from the signed-in user's GITAM profile
+  // (see the profile check in onSubmit). Asking for them again would let a
+  // user publish listings under someone else's details.
   purchaseMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Select a purchase month and year."),
   originalPrice: z
     .string()
@@ -80,8 +75,6 @@ const DEFAULTS: ListingFormValues = {
   location: DEFAULT_CAMPUS,
   category: "",
   description: "",
-  phoneNumber: "",
-  rollNumber: "",
   purchaseMonth: "",
   originalPrice: "",
 };
@@ -96,6 +89,9 @@ export function ListingDialog({
   const [images, setImages] = useState<SelectedImage[]>([]);
   const [uploadProgress, setUploadProgress] = useState<number[]>([]);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [sellerProfile, setSellerProfile] = useState<SellerProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const previewUrls = useRef(new Set<string>());
 
   const form = useForm<ListingFormValues>({
@@ -107,6 +103,35 @@ export function ListingDialog({
   useEffect(() => {
     if (open) reset({ ...DEFAULTS, location: defaultLocation });
   }, [defaultLocation, open, reset]);
+
+  // Load the seller's GITAM profile when the dialog opens. Listing is
+  // blocked until the profile is complete — the seller's details are then
+  // attached automatically, never typed in by hand.
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    setProfileLoading(true);
+    setProfileError(null);
+    void fetchMyProfile()
+      .then((profile) => {
+        if (!active) return;
+        setSellerProfile(profile);
+        if (!isProfileComplete(profile)) {
+          setProfileError(
+            "Complete your GITAM profile (full name, Indian phone number and roll number) before listing an item.",
+          );
+        }
+      })
+      .catch(() => {
+        if (active) setProfileError("Could not load your profile. Please try again.");
+      })
+      .finally(() => {
+        if (active) setProfileLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   const releasePreview = (previewUrl: string) => {
     URL.revokeObjectURL(previewUrl);
@@ -190,13 +215,14 @@ export function ListingDialog({
         return;
       }
 
-      const { error: contactError } = await supabase.rpc("save_marketplace_seller_contact", {
-        p_phone_number: values.phoneNumber,
-        p_roll_number: values.rollNumber,
-      });
-      if (contactError) {
-        console.error("Could not save required seller contact details:", contactError);
-        toast.error("Could not save your seller contact details. Please try again.");
+      // Seller details come from the profile, not the form. Re-check here
+      // (not just when the dialog opened) so a stale dialog cannot publish
+      // with an incomplete profile.
+      const profile = await fetchMyProfile();
+      if (!isProfileComplete(profile)) {
+        toast.error(
+          "Complete your GITAM profile (full name, Indian phone number and roll number) before listing an item.",
+        );
         return;
       }
 
@@ -258,6 +284,8 @@ export function ListingDialog({
         .getPublicUrl(firstUploadedImage.imagePath).data.publicUrl;
       const insertPayload = {
         owner_id: user.id,
+        seller_id: user.id,
+        status: "available",
         title: values.title,
         category: values.category,
         price: values.price,
@@ -308,6 +336,8 @@ export function ListingDialog({
           category: data.category,
           description: data.description,
           ownerId: data.owner_id,
+          sellerId: data.seller_id ?? data.owner_id,
+          status: (data.status ?? "available") as "available",
           originalPrice: data.original_price,
           purchaseMonth: data.purchase_month,
         });
@@ -435,43 +465,36 @@ export function ListingDialog({
               )}
             </Label>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Label className="grid gap-1 text-sm font-medium">
-                Phone number (required)
-                <Input
-                  {...form.register("phoneNumber")}
-                  type="tel"
-                  autoComplete="tel"
-                  inputMode="tel"
-                  placeholder="+91 98765 43210"
-                  aria-required="true"
-                  className="h-10 rounded-md border border-input bg-background px-3 text-sm font-normal"
-                />
-                {form.formState.errors.phoneNumber && (
-                  <span className="text-xs text-destructive">
-                    {form.formState.errors.phoneNumber.message}
-                  </span>
-                )}
-              </Label>
-              <Label className="grid gap-1 text-sm font-medium">
-                GITAM roll number (required)
-                <Input
-                  {...form.register("rollNumber")}
-                  autoComplete="off"
-                  placeholder="Your roll number"
-                  aria-required="true"
-                  className="h-10 rounded-md border border-input bg-background px-3 text-sm font-normal"
-                />
-                {form.formState.errors.rollNumber && (
-                  <span className="text-xs text-destructive">
-                    {form.formState.errors.rollNumber.message}
-                  </span>
-                )}
-              </Label>
+            <div className="rounded-xl border border-input bg-muted/40 p-4">
+              <p className="text-sm font-semibold">Seller information — from your profile</p>
+              {profileLoading ? (
+                <p className="mt-2 text-sm text-muted-foreground">Loading your profile…</p>
+              ) : sellerProfile && isProfileComplete(sellerProfile) ? (
+                <div className="mt-2 space-y-1 text-sm text-muted-foreground">
+                  <p>
+                    <span className="font-medium text-foreground">
+                      {sellerProfile.full_name || sellerProfile.display_name}
+                    </span>
+                    {sellerProfile.email ? ` · ${sellerProfile.email}` : ""}
+                  </p>
+                  <p>
+                    {sellerProfile.phone_number} · Roll no. {sellerProfile.roll_number}
+                  </p>
+                  <p className="text-xs">
+                    These details are attached to your listing automatically and shown to signed-in
+                    buyers. Update them on your profile page, not here.
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-2 text-sm text-destructive">
+                  {profileError ??
+                    "Your profile is incomplete. Complete it on your profile page before listing."}{" "}
+                  <a href="/profile" className="font-semibold underline">
+                    Go to My Profile
+                  </a>
+                </p>
+              )}
             </div>
-            <p className="-mt-2 text-xs text-muted-foreground">
-              Shared only with signed-in users who open your listing.
-            </p>
 
             <Label className="grid gap-1 text-sm font-medium">
               Item photo (required)
@@ -625,7 +648,17 @@ export function ListingDialog({
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={form.formState.isSubmitting}>
+              <Button
+                type="submit"
+                disabled={
+                  form.formState.isSubmitting || profileLoading || !isProfileComplete(sellerProfile)
+                }
+                title={
+                  isProfileComplete(sellerProfile)
+                    ? undefined
+                    : "Complete your GITAM profile before listing an item."
+                }
+              >
                 {form.formState.isSubmitting
                   ? uploadProgress.some((progress) => progress < 100)
                     ? "Uploading photos..."

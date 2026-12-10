@@ -72,6 +72,8 @@ import {
   Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isProfileComplete, type ListingStatus } from "@/lib/gitam";
+import { ensureMyProfile, fetchMyProfile } from "@/lib/profile";
 import type { User } from "@supabase/supabase-js";
 import { CAMPUSES, DEFAULT_CAMPUS, type Campus } from "@/lib/campuses";
 import { LandingPage } from "@/components/landing-page";
@@ -111,6 +113,8 @@ type ProductView = {
   category: string;
   description?: string;
   ownerId?: string;
+  sellerId?: string;
+  status?: import("@/lib/gitam").ListingStatus | string;
   originalPrice?: number | null;
   purchaseMonth?: string | null;
 };
@@ -169,7 +173,7 @@ const PRODUCTS: ProductView[] = [
 const FEATURES = [
   {
     title: "Student Verified",
-    subtitle: "Sign up with any email",
+    subtitle: "Sign up with your GITAM email",
     Icon: ShieldCheck,
   },
   {
@@ -210,6 +214,12 @@ export function Index() {
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("All");
+  const [statusFilter, setStatusFilter] = useState<"all" | ListingStatus>("all");
+  const [pendingStatusChange, setPendingStatusChange] = useState<{
+    product: ProductView;
+    status: ListingStatus;
+  } | null>(null);
+  const [statusUpdating, setStatusUpdating] = useState(false);
   const [minimumPrice, setMinimumPrice] = useState("");
   const [maximumPrice, setMaximumPrice] = useState("");
   const [itemAgeFilter, setItemAgeFilter] = useState<ItemAgeFilter>("any");
@@ -238,6 +248,9 @@ export function Index() {
 
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
       if (isMounted) setUser(session?.user ?? null);
+      // First sign-in after email verification: create the GITAM profile
+      // from the signup metadata (server-validated RPC).
+      if (session?.user) void ensureMyProfile();
     });
 
     return () => {
@@ -338,6 +351,8 @@ export function Index() {
             category: listing.category,
             description: listing.description,
             ownerId: listing.owner_id,
+            sellerId: listing.seller_id ?? listing.owner_id,
+            status: (listing.status ?? "available") as ListingStatus,
             originalPrice: listing.original_price,
             purchaseMonth: listing.purchase_month,
           };
@@ -516,9 +531,69 @@ export function Index() {
     }
   };
 
-  const openListingDialog = () => {
+  const applyStatusChange = async (product: ProductView, status: ListingStatus) => {
+    if (!user || typeof product.id !== "string" || product.ownerId !== user.id) {
+      toast.error("Only the seller can change a listing's status.");
+      return;
+    }
+    setStatusUpdating(true);
+    try {
+      // Server-validated RPC (migration 0006): only the owner can change
+      // status, and only to a valid status value.
+      const { error } = await supabase.rpc("update_listing_status", {
+        p_listing_id: product.id,
+        p_status: status,
+      });
+      if (error) {
+        // Fallback for a deployment where the RPC is not yet applied:
+        // direct update is still owner-only under RLS.
+        console.warn("update_listing_status RPC failed, trying direct update:", error);
+        const { error: directError } = await supabase
+          .from("marketplace_listings")
+          .update({ status })
+          .eq("id", product.id)
+          .eq("owner_id", user.id);
+        if (directError) throw directError;
+      }
+      // Update immediately — no page refresh needed.
+      setProducts((current) =>
+        current.map((item) => (item.id === product.id ? { ...item, status } : item)),
+      );
+      if (selectedProduct?.id === product.id) {
+        setSelectedProduct({ ...selectedProduct, status });
+      }
+      toast.success(
+        `Listing marked as ${status === "in_progress" ? "In Progress" : status === "available" ? "Available" : status === "sold" ? "Sold" : "Unavailable"}.`,
+      );
+    } catch (error) {
+      console.error("Could not update listing status:", error);
+      toast.error("Could not update the listing status. Please try again.");
+    } finally {
+      setStatusUpdating(false);
+      setPendingStatusChange(null);
+    }
+  };
+
+  const handleStatusChange = (product: ProductView, status: ListingStatus) => {
+    if (product.status === status) return;
+    // Confirmation before marking a product as Sold.
+    if (status === "sold") {
+      setPendingStatusChange({ product, status });
+      return;
+    }
+    void applyStatusChange(product, status);
+  };
+
+  const openListingDialog = async () => {
     if (!user) {
       void navigate({ to: "/signin" });
+      return;
+    }
+    // Block listing creation until the GITAM profile is complete.
+    const profile = await fetchMyProfile();
+    if (!isProfileComplete(profile)) {
+      toast.error("Complete your GITAM profile before listing an item.");
+      await navigate({ to: "/profile" });
       return;
     }
     setListingDialogOpen(true);
@@ -603,6 +678,13 @@ export function Index() {
       const matchesSidebar = sidebarView !== "Saved" || favorites.has(product.id);
       const matchesMyListings =
         sidebarView !== "My Listings" || (user && product.ownerId === user.id);
+      // Unavailable listings are hidden from default browse/search results;
+      // sellers still see their own in My Listings. An explicit status
+      // filter overrides the default exclusion.
+      const matchesStatus =
+        statusFilter !== "all"
+          ? product.status === statusFilter
+          : sidebarView === "My Listings" || product.status !== "unavailable";
 
       return (
         matchesSearch &&
@@ -611,7 +693,8 @@ export function Index() {
         matchesAge &&
         matchesCampus &&
         matchesSidebar &&
-        matchesMyListings
+        matchesMyListings &&
+        matchesStatus
       );
     });
   }, [
@@ -624,6 +707,7 @@ export function Index() {
     itemAgeFilter,
     selectedCampus,
     sidebarView,
+    statusFilter,
     user,
   ]);
 
@@ -633,6 +717,7 @@ export function Index() {
     Number(itemAgeFilter !== "any") +
     Number(selectedCampus !== "All") +
     Number(selectedFilter !== "All") +
+    Number(statusFilter !== "all") +
     Number(searchTerm.trim() !== "");
   const hasInvalidPriceRange =
     minimumPrice !== "" && maximumPrice !== "" && Number(minimumPrice) > Number(maximumPrice);
@@ -643,6 +728,7 @@ export function Index() {
     setItemAgeFilter("any");
     setSelectedCampus("All");
     setSelectedFilter("All");
+    setStatusFilter("all");
     setSearchTerm("");
   };
 
@@ -793,6 +879,10 @@ export function Index() {
                     <div className="truncate text-xs text-muted-foreground">{user.email}</div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => void navigate({ to: "/profile" })}>
+                    <UserCircle />
+                    My Profile
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => handleSidebarView("My Listings")}>
                     <LayoutGrid />
                     My Listings
@@ -1112,6 +1202,42 @@ export function Index() {
                         <div className="space-y-2">
                           <label
                             className="text-sm font-medium text-foreground"
+                            htmlFor="status-filter"
+                          >
+                            Availability status
+                          </label>
+                          <Select
+                            value={statusFilter}
+                            onValueChange={(value) => {
+                              if (
+                                value === "all" ||
+                                value === "available" ||
+                                value === "in_progress" ||
+                                value === "sold" ||
+                                value === "unavailable"
+                              ) {
+                                setStatusFilter(value);
+                              }
+                            }}
+                          >
+                            <SelectTrigger id="status-filter" className="h-10">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="all">All statuses</SelectItem>
+                              <SelectItem value="available">Available</SelectItem>
+                              <SelectItem value="in_progress">In Progress</SelectItem>
+                              <SelectItem value="sold">Sold</SelectItem>
+                              <SelectItem value="unavailable">Unavailable</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <p className="text-xs text-muted-foreground">
+                            Unavailable items are hidden from the default view.
+                          </p>
+                        </div>
+                        <div className="space-y-2">
+                          <label
+                            className="text-sm font-medium text-foreground"
                             htmlFor="campus-filter"
                           >
                             Campus
@@ -1156,7 +1282,11 @@ export function Index() {
                         onFavorite={() => toggleFavorite(item.id)}
                         onOpenDetails={() => setSelectedProduct(item)}
                         {...(sidebarView === "My Listings" && item.ownerId === user?.id
-                          ? { onDelete: () => setListingToDelete(item) }
+                          ? {
+                              onDelete: () => setListingToDelete(item),
+                              onStatusChange: (status: ListingStatus) =>
+                                handleStatusChange(item, status),
+                            }
                           : {})}
                         isNew={item.time === "Just now" || item.time === "Recently listed"}
                       />
@@ -1288,6 +1418,36 @@ export function Index() {
                 }}
               >
                 {deletingListing ? "Deleting..." : "Delete listing"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+        <AlertDialog
+          open={pendingStatusChange !== null}
+          onOpenChange={(open) => {
+            if (!open && !statusUpdating) setPendingStatusChange(null);
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Mark this item as Sold?</AlertDialogTitle>
+              <AlertDialogDescription>
+                “{pendingStatusChange?.product.title}” will show a SOLD label and buyers will no
+                longer be able to purchase it. You can mark it as Available again later if needed.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={statusUpdating}>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={statusUpdating}
+                onClick={(event) => {
+                  event.preventDefault();
+                  if (pendingStatusChange) {
+                    void applyStatusChange(pendingStatusChange.product, pendingStatusChange.status);
+                  }
+                }}
+              >
+                {statusUpdating ? "Updating..." : "Mark as Sold"}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

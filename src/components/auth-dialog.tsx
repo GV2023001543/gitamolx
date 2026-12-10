@@ -1,5 +1,7 @@
 import { FormEvent, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { GITAM_ONLY_ERROR, isGitamEmail } from "@/lib/gitam";
+import { ensureMyProfile } from "@/lib/profile";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -41,12 +43,17 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
       toast.error("Password must be at least 8 characters.");
       return;
     }
+    if (mode === "signup" && !isGitamEmail(email)) {
+      toast.error(GITAM_ONLY_ERROR);
+      return;
+    }
 
     setSubmitting(true);
     try {
       if (mode === "signin") {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
+        await ensureMyProfile();
         toast.success("Signed in successfully.");
         onOpenChange(false);
       } else {
@@ -84,7 +91,7 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
           <DialogDescription>
             {mode === "signin"
               ? "Sign in to list and save items."
-              : "Create an account to join the campus marketplace."}
+              : "Create an account to join the campus marketplace. GITAM email only (@student.gitam.edu / @gitam.in) — you will complete your phone number and roll number on your profile before listing."}
           </DialogDescription>
         </DialogHeader>
 

@@ -3,6 +3,8 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Heart, Package, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { LISTING_STATUSES, LISTING_STATUS_META, type ListingStatus } from "@/lib/gitam";
+import { ListingStatusBadge } from "@/components/listing-status";
 
 export type Product = {
   id: string | number;
@@ -17,6 +19,8 @@ export type Product = {
   category: string;
   description?: string;
   ownerId?: string;
+  sellerId?: string;
+  status?: ListingStatus | string;
   originalPrice?: number | null;
   purchaseMonth?: string | null;
 };
@@ -36,6 +40,7 @@ export function ProductCard({
   onFavorite,
   onOpenDetails,
   onDelete,
+  onStatusChange,
   isNew = false,
 }: {
   item: Product;
@@ -43,6 +48,8 @@ export function ProductCard({
   onFavorite: () => void;
   onOpenDetails: () => void;
   onDelete?: () => void;
+  /** Only passed for the seller's own listings — changing status is owner-only. */
+  onStatusChange?: (status: ListingStatus) => void;
   isNew?: boolean;
 }) {
   const [imageError, setImageError] = useState(false);
@@ -76,6 +83,18 @@ export function ProductCard({
               Just listed
             </Badge>
           )}
+          {item.status && item.status !== "available" && (
+            <div className="absolute bottom-2 left-2 z-20">
+              <ListingStatusBadge status={item.status} />
+            </div>
+          )}
+          {item.status === "sold" && (
+            <div className="absolute inset-0 z-10 grid place-items-center bg-background/45">
+              <span className="rounded-md bg-slate-700 px-3 py-1 text-sm font-bold tracking-widest text-white uppercase">
+                Sold
+              </span>
+            </div>
+          )}
         </div>
         <div className="p-3.5">
           <div className="mb-1.5 flex items-center gap-1">
@@ -100,8 +119,30 @@ export function ProductCard({
             </div>
             <div className="text-xs text-muted-foreground">{item.time}</div>
           </div>
+          {item.status === "in_progress" && (
+            <p className="mt-2 text-xs text-amber-700">Another buyer is interested in this item.</p>
+          )}
         </div>
       </button>
+      {onStatusChange && (
+        <div className="border-t border-input px-3.5 py-2.5">
+          <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            Status
+            <select
+              aria-label={`Status for ${item.title}`}
+              value={(item.status as ListingStatus) ?? "available"}
+              onChange={(event) => onStatusChange(event.target.value as ListingStatus)}
+              className="h-8 flex-1 rounded-md border border-input bg-background px-2 text-sm font-normal text-foreground"
+            >
+              {LISTING_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {LISTING_STATUS_META[status].label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
       <div className="absolute top-2 right-2 z-20 flex items-center gap-2">
         {onDelete && (
           <button

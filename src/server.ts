@@ -134,7 +134,7 @@ export default {
 
         const modeParam = url.searchParams.get("mode");
         const mode: ChatResetMode = modeParam === "all" ? "all" : "older-than-7d";
-        const result = await resetPublicChat(mode);
+        const result = await resetPublicChat({ mode });
         return new Response(JSON.stringify(result), {
           status: 200,
           headers: { "content-type": "application/json" },

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { isGitamEmail, type ListingStatus } from "@/lib/gitam";
 
 export type PublicListing = {
   id: string;
@@ -11,6 +12,10 @@ export type PublicListing = {
   location: string;
   createdAt: string;
   images: string[];
+  status: ListingStatus;
+  sellerId: string | null;
+  sellerName: string | null;
+  sellerVerifiedGitam: boolean;
 };
 
 function resolvePublicImageUrl(supabaseUrl: string, bucket: string, storagePath: string): string {
@@ -18,6 +23,9 @@ function resolvePublicImageUrl(supabaseUrl: string, bucket: string, storagePath:
   const cleanPath = storagePath.replace(/^\/+/, "");
   return `${base}/storage/v1/object/public/${bucket}/${cleanPath}`;
 }
+
+const LISTING_COLUMNS =
+  "id,title,description,price,original_price,purchase_month,category,location,image_url,created_at,status,seller_id,owner_id";
 
 export const getPublicListingsByCategory = createServerFn({ method: "GET" })
   .inputValidator((categoryLabel: string) => categoryLabel)
@@ -27,12 +35,12 @@ export const getPublicListingsByCategory = createServerFn({ method: "GET" })
       if (!supabaseUrl) return [];
 
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      // Unavailable listings are hidden from default browse/search results.
       const { data: listings, error } = await supabaseAdmin
         .from("marketplace_listings")
-        .select(
-          "id,title,description,price,original_price,purchase_month,category,location,image_url,created_at",
-        )
+        .select(LISTING_COLUMNS)
         .eq("category", categoryLabel)
+        .neq("status", "unavailable")
         .order("created_at", { ascending: false })
         .limit(48);
 
@@ -71,6 +79,10 @@ export const getPublicListingsByCategory = createServerFn({ method: "GET" })
           location: item.location,
           createdAt: item.created_at,
           images: itemImages?.length ? itemImages : [fallback],
+          status: (item.status ?? "available") as ListingStatus,
+          sellerId: item.seller_id ?? item.owner_id ?? null,
+          sellerName: null,
+          sellerVerifiedGitam: false,
         };
       });
     } catch {
@@ -88,9 +100,7 @@ export const getPublicListingById = createServerFn({ method: "GET" })
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: listing, error } = await supabaseAdmin
         .from("marketplace_listings")
-        .select(
-          "id,title,description,price,original_price,purchase_month,category,location,image_url,created_at",
-        )
+        .select(LISTING_COLUMNS)
         .eq("id", id)
         .maybeSingle();
 
@@ -109,6 +119,24 @@ export const getPublicListingById = createServerFn({ method: "GET" })
 
       const fallback = listing.image_url || "/images/laptop.jpg";
 
+      // Seller name + GITAM verification for the public page. Phone, email
+      // and roll number are NOT exposed here — they are shown only to
+      // signed-in users in the in-app product details dialog.
+      let sellerName: string | null = null;
+      let sellerVerifiedGitam = false;
+      const sellerId = listing.seller_id ?? listing.owner_id ?? null;
+      if (sellerId) {
+        const { data: profile } = await supabaseAdmin
+          .from("profiles")
+          .select("full_name,display_name,email")
+          .eq("id", sellerId)
+          .maybeSingle();
+        if (profile) {
+          sellerName = profile.full_name || profile.display_name || null;
+          sellerVerifiedGitam = isGitamEmail(profile.email ?? "");
+        }
+      }
+
       return {
         id: listing.id,
         title: listing.title,
@@ -120,6 +148,10 @@ export const getPublicListingById = createServerFn({ method: "GET" })
         location: listing.location,
         createdAt: listing.created_at,
         images: images.length ? images : [fallback],
+        status: (listing.status ?? "available") as ListingStatus,
+        sellerId,
+        sellerName,
+        sellerVerifiedGitam,
       };
     } catch {
       return null;
