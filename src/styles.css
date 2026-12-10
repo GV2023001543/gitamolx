@@ -75,9 +75,10 @@
 }
 
 :root {
-  --radius: 0.75rem;
+  --radius: 0.625rem;
   color-scheme: light;
-  --background: oklch(0.99 0.006 293);
+  /* Very light warm grey page background; cards stay solid white. */
+  --background: oklch(0.972 0.005 95);
   --foreground: oklch(0.129 0.042 264.695);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.129 0.042 264.695);
@@ -86,16 +87,16 @@
   /* Brand violet — matches the logo (#6B20EA). */
   --primary: oklch(0.499 0.263 289.4);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.968 0.007 247.896);
+  --secondary: oklch(0.96 0.005 95);
   --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
+  --muted: oklch(0.96 0.005 95);
   --muted-foreground: oklch(0.554 0.046 257.417);
   --accent: oklch(0.955 0.02 293);
   --accent-foreground: oklch(0.42 0.22 289.4);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
+  --border: oklch(0.905 0.005 95);
+  --input: oklch(0.905 0.005 95);
   --ring: oklch(0.568 0.27 295.5);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
@@ -165,13 +166,6 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    /* Very subtle violet wash at the top of the page — light in both modes. */
-    background-image: linear-gradient(
-      180deg,
-      color-mix(in oklch, var(--color-primary) 5%, transparent),
-      transparent 24rem
-    );
-    background-attachment: fixed;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -179,14 +173,5 @@
 
   ::selection {
     background-color: color-mix(in oklch, var(--color-primary) 22%, transparent);
-  }
-}
-
-@layer components {
-  /* Soft, consistent card shadow used by dashboard surfaces. */
-  .card-soft {
-    box-shadow:
-      0 1px 2px oklch(0.2 0.03 270 / 0.05),
-      0 8px 24px -12px oklch(0.2 0.03 270 / 0.18);
   }
 }

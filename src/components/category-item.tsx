@@ -18,21 +18,19 @@ export function CategoryItem({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "flex flex-col items-center gap-2.5 rounded-2xl border px-3 py-4 transition-all duration-200 cursor-pointer group hover:-translate-y-0.5",
+        "flex shrink-0 items-center gap-2 rounded-lg border px-3.5 py-2.5 text-sm font-medium transition-colors cursor-pointer",
         active
-          ? "border-transparent bg-gradient-to-br from-[#6B20EA] to-[#8B35FF] text-white shadow-lg shadow-primary/30"
-          : "border-input bg-card hover:border-primary/40 hover:bg-accent hover:text-primary hover:shadow-sm",
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-input bg-card text-foreground hover:border-primary/40 hover:text-primary",
       )}
     >
-      <span
+      <Icon
         className={cn(
-          "grid size-11 shrink-0 place-items-center rounded-xl transition-colors",
-          active ? "bg-white/20 text-white" : "bg-primary/10 text-primary",
+          "size-4 shrink-0",
+          active ? "text-primary-foreground" : "text-muted-foreground",
         )}
-      >
-        <Icon className="size-5 shrink-0" />
-      </span>
-      <span className="text-center text-xs font-semibold leading-tight">{label}</span>
+      />
+      <span className="whitespace-nowrap">{label}</span>
     </button>
   );
 }

@@ -45,28 +45,13 @@ function SidebarItem({
     <button
       onClick={onClick}
       className={cn(
-        "relative w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all",
+        "w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
         active
-          ? "bg-primary/15 font-semibold text-primary ring-1 ring-primary/20"
+          ? "bg-primary/10 font-semibold text-primary"
           : "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground",
       )}
     >
-      {active && (
-        <span
-          aria-hidden="true"
-          className="absolute left-0 top-1/2 h-7 w-1.5 -translate-y-1/2 rounded-r-full bg-primary"
-        />
-      )}
-      <span
-        className={cn(
-          "grid size-8 shrink-0 place-items-center rounded-lg transition-colors",
-          active
-            ? "bg-primary text-primary-foreground shadow-sm shadow-primary/30"
-            : "text-muted-foreground",
-        )}
-      >
-        <Icon className="size-4.5 shrink-0" />
-      </span>
+      <Icon className="size-5 shrink-0" />
       {label}
     </button>
   );
@@ -106,9 +91,6 @@ export function Sidebar({
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-        <p className="px-4 pb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">
-          Menu
-        </p>
         <SidebarItem
           active={sidebarView === "Home"}
           Icon={Home}
@@ -142,18 +124,15 @@ export function Sidebar({
       </nav>
 
       <div className="px-4 pb-3">
-        <Button
-          className="h-12 w-full rounded-2xl bg-[linear-gradient(90deg,#6B20EA,#8B35FF)] font-bold shadow-lg shadow-primary/30 hover:opacity-95"
-          onClick={onListItem}
-        >
+        <Button className="h-11 w-full font-semibold" onClick={onListItem}>
           <Plus className="size-5 mr-2" />
           List an Item
         </Button>
       </div>
 
       <div className="border-t border-sidebar-border px-4 py-4">
-        <div className="flex items-center gap-3 rounded-2xl bg-primary/[0.04] p-3 ring-1 ring-primary/10">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#6B20EA] to-[#8B35FF] text-white shadow-sm shadow-primary/30">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <UserCircle className="size-5" />
           </div>
           <div className="flex-1 min-w-0">
