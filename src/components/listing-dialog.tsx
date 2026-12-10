@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { FlaticonIcon } from "@/components/flaticon-icon";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -65,7 +66,7 @@ type ListingDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultLocation: Campus;
-  categories: readonly { label: string; Icon: React.ElementType }[];
+  categories: readonly { label: string }[];
   onListingCreated: (listing: Product) => void;
 };
 
@@ -466,7 +467,10 @@ export function ListingDialog({
             </Label>
 
             <div className="rounded-xl border border-input bg-muted/40 p-4">
-              <p className="text-sm font-semibold">Seller information — from your profile</p>
+              <p className="flex items-center gap-1.5 text-sm font-semibold">
+                <FlaticonIcon name="check" size={16} tone="primary" />
+                Seller information — from your profile
+              </p>
               {profileLoading ? (
                 <p className="mt-2 text-sm text-muted-foreground">Loading your profile…</p>
               ) : sellerProfile && isProfileComplete(sellerProfile) ? (
@@ -497,7 +501,10 @@ export function ListingDialog({
             </div>
 
             <Label className="grid gap-1 text-sm font-medium">
-              Item photo (required)
+              <span className="flex items-center gap-1.5">
+                <FlaticonIcon name="image" size={16} />
+                Item photo (required)
+              </span>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"

@@ -1,17 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import {
-  BadgeCheck,
-  CalendarDays,
-  ExternalLink,
-  Heart,
-  Mail,
-  MapPin,
-  Phone,
-  Tag,
-  UserRound,
-  ZoomIn,
-} from "lucide-react";
+import { BadgeCheck, CalendarDays, ExternalLink, Tag, UserRound, ZoomIn } from "lucide-react";
+import { FlaticonIcon } from "@/components/flaticon-icon";
 import { toast } from "sonner";
 import { isGitamEmail, LISTING_STATUS_META, type ListingStatus } from "@/lib/gitam";
 import { ListingStatusBadge } from "@/components/listing-status";
@@ -337,7 +327,7 @@ export function ProductDetailsDialog({
                 )}
                 <div className="mt-4 space-y-3 text-sm">
                   <p className="flex items-center gap-2 text-muted-foreground">
-                    <MapPin className="size-4 shrink-0" />
+                    <FlaticonIcon name="pin" size={16} />
                     {item.location}
                   </p>
                   <p className="flex items-center gap-2 text-muted-foreground">
@@ -410,7 +400,7 @@ export function ProductDetailsDialog({
                           href={`mailto:${seller.email}`}
                           className="flex items-center gap-2 break-all text-primary hover:underline"
                         >
-                          <Mail className="size-4 shrink-0" />
+                          <FlaticonIcon name="envelope" size={16} />
                           {seller.email}
                         </a>
                       ) : (
@@ -421,7 +411,7 @@ export function ProductDetailsDialog({
                           href={`tel:+91${seller.phone_number}`}
                           className="flex items-center gap-2 text-primary hover:underline"
                         >
-                          <Phone className="size-4" />
+                          <FlaticonIcon name="phone" size={16} />
                           +91 {seller.phone_number}
                         </a>
                       ) : (
@@ -448,11 +438,11 @@ export function ProductDetailsDialog({
                     disabled={likeLoading || likeCount === null}
                     aria-pressed={isLiked}
                   >
-                    <Heart
-                      className={cn(
-                        "mr-2 size-4",
-                        isLiked ? "fill-primary text-primary" : "text-current",
-                      )}
+                    <FlaticonIcon
+                      name="love"
+                      size={16}
+                      tone={isLiked ? "primary" : "default"}
+                      className="mr-2"
                     />
                     {likeLoading
                       ? "Updating…"

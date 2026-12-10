@@ -45,34 +45,21 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowUp,
-  Bell,
   Bike,
-  BookOpen,
   ChevronDown,
   Dumbbell,
-  Filter,
-  GraduationCap,
-  Headphones,
-  Heart,
   LayoutGrid,
-  Laptop,
   LogIn,
   LogOut,
-  MapPin,
   Menu,
-  MessageSquare,
-  Plus,
-  Search,
   ShieldCheck,
-  Shirt,
   ShoppingBag,
-  Smartphone,
   Sofa,
-  Sparkles,
   Trash2,
   UserCircle,
-  Users,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { FlaticonIcon, type FlaticonIconName } from "@/components/flaticon-icon";
 import { cn } from "@/lib/utils";
 import { isGitamEmail, isProfileComplete, type ListingStatus } from "@/lib/gitam";
 import { ensureMyProfile, fetchMyProfile, type SellerProfile } from "@/lib/profile";
@@ -121,17 +108,22 @@ type ProductView = {
   purchaseMonth?: string | null;
 };
 
-const CATEGORIES = [
-  { label: "Laptops & Computers", Icon: Laptop },
-  { label: "Books & Notes", Icon: BookOpen },
-  { label: "Mobiles & Accessories", Icon: Smartphone },
-  { label: "Electronics", Icon: Headphones },
+const CATEGORIES: { label: string; flaticon?: FlaticonIconName; Icon?: LucideIcon }[] = [
+  { label: "Laptops & Computers", flaticon: "laptop" },
+  { label: "Books & Notes", flaticon: "book" },
+  { label: "Mobiles & Accessories", flaticon: "phone" },
+  // No in-family Flaticon headphones icon exists (the Commerce "Headset" is a
+  // headset with a prohibition slash), so Electronics uses a speaker icon.
+  { label: "Electronics", flaticon: "music" },
+  // No attributable Flaticon sofa or bicycle icon could be found, and the
+  // only dumbbell icon found has an unverified author, so these three tiles
+  // keep their Lucide icons (see public/icons/flaticon/ATTRIBUTION.md).
   { label: "Furniture & Home", Icon: Sofa },
   { label: "Cycles & Bikes", Icon: Bike },
-  { label: "Fashion & Clothing", Icon: Shirt },
+  { label: "Fashion & Clothing", flaticon: "fashion" },
   { label: "Sports & Fitness", Icon: Dumbbell },
-  { label: "Others", Icon: LayoutGrid },
-] as const;
+  { label: "Others", flaticon: "grid-layers" },
+];
 
 const PRODUCTS: ProductView[] = [
   {
@@ -202,7 +194,7 @@ function NotificationsButton() {
           aria-label="Notifications"
           className="flex size-10 shrink-0 items-center justify-center rounded-full border border-input bg-card text-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Bell className="size-5" />
+          <FlaticonIcon name="bell" size={20} />
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72">
@@ -846,7 +838,7 @@ export function Index() {
                 onClick={() => handleSidebarView("Chats")}
                 className="flex size-10 shrink-0 items-center justify-center rounded-full border border-input bg-card text-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <MessageSquare className="size-5" />
+                <FlaticonIcon name="chat" size={20} />
               </button>
               <ThemeToggle />
               {!user && (
@@ -859,7 +851,11 @@ export function Index() {
 
           <div className="flex flex-1 items-center gap-2 px-4 pb-3 lg:max-w-3xl lg:gap-3 lg:px-0 lg:pb-0">
             <div className="relative min-w-0 flex-1 rounded-full border border-input bg-card transition-colors focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/25">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+              <FlaticonIcon
+                name="search"
+                size={16}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2"
+              />
               <input
                 type="text"
                 value={searchTerm}
@@ -882,7 +878,7 @@ export function Index() {
                   aria-label="Choose campus"
                   className="flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-input bg-card px-3.5 text-sm transition-colors hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <MapPin className="size-4 shrink-0 text-muted-foreground" />
+                  <FlaticonIcon name="pin" size={16} />
                   <span className="max-w-28 truncate font-medium text-foreground sm:max-w-36">
                     <span className="lg:hidden">
                       {selectedCampus === "All"
@@ -932,7 +928,7 @@ export function Index() {
               onClick={() => handleSidebarView("Chats")}
               className="flex size-10 shrink-0 items-center justify-center rounded-full border border-input bg-card text-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <MessageSquare className="size-5" />
+              <FlaticonIcon name="chat" size={20} />
             </button>
             <ThemeToggle />
             {user ? (
@@ -953,7 +949,7 @@ export function Index() {
                         alt=""
                       />
                       <AvatarFallback className="bg-primary/10 text-primary">
-                        <UserCircle className="size-5" />
+                        <FlaticonIcon name="people" size={20} tone="primary" />
                       </AvatarFallback>
                     </Avatar>
                   </button>
@@ -1015,7 +1011,7 @@ export function Index() {
         ) : sidebarView === "My Purchases" ? (
           <section className="flex flex-1 items-center justify-center px-6 py-16 lg:px-8">
             <div className="w-full max-w-md rounded-xl border border-input bg-card px-6 py-12 text-center">
-              <ShoppingBag className="mx-auto size-10 text-muted-foreground" />
+              <FlaticonIcon name="basket" size={40} className="mx-auto" />
               <h1 className="mt-4 text-xl font-semibold text-foreground">My Purchases</h1>
               <p className="mt-2 text-sm text-muted-foreground">
                 Purchase history isn’t tracked yet. Items you buy will appear here once purchases
@@ -1040,7 +1036,7 @@ export function Index() {
                 <div className="grid lg:grid-cols-[1.05fr_1fr]">
                   <div className="px-6 py-10 sm:px-10 sm:py-12">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4C0BD5] px-3.5 py-1.5 text-xs font-semibold text-white">
-                      <GraduationCap className="size-4" />
+                      <FlaticonIcon name="book" size={16} tone="white" />
                       Campus Marketplace • GITAM Only
                     </span>
                     <h1 className="mt-5 text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl">
@@ -1054,27 +1050,27 @@ export function Index() {
                         className="h-12 rounded-full bg-white px-6 text-base font-semibold text-[#6B20EA] hover:bg-violet-50"
                         onClick={openListingDialog}
                       >
-                        <Plus className="size-5 mr-2" />
+                        <FlaticonIcon name="plus" size={20} tone="primary" className="mr-2" />
                         List Your Item
                       </Button>
                       <Button
                         className="h-12 rounded-full bg-[#4C0BD5] px-6 text-base font-semibold text-white hover:bg-[#3E0AB8]"
                         onClick={scrollToListings}
                       >
-                        <Search className="size-5 mr-2" />
+                        <FlaticonIcon name="search" size={20} tone="white" className="mr-2" />
                         Browse Items
                       </Button>
                     </div>
                     <div className="mt-8 flex flex-wrap gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4C0BD5] px-3.5 py-1.5 text-sm font-medium text-white">
-                        <Users className="size-4" />
+                        <FlaticonIcon name="box" size={16} tone="white" />
                         {activeListingsCount} active listings
                       </span>
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4C0BD5] px-3.5 py-1.5 text-sm font-medium text-white">
-                        <ShoppingBag className="size-4" />3 GITAM campuses
+                        <FlaticonIcon name="pin" size={16} tone="white" />3 GITAM campuses
                       </span>
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4C0BD5] px-3.5 py-1.5 text-sm font-medium text-white">
-                        <ShieldCheck className="size-4" />
+                        <FlaticonIcon name="check" size={16} tone="white" />
                         GITAM Verified Only
                       </span>
                     </div>
@@ -1109,10 +1105,21 @@ export function Index() {
                     mappedFilter !== "All" &&
                     selectedFilter === mappedFilter &&
                     sidebarView === "Browse";
+                  const TileIcon = cat.Icon;
                   return (
                     <CategoryItem
                       key={cat.label}
-                      icon={cat.Icon}
+                      icon={
+                        cat.flaticon ? (
+                          <FlaticonIcon
+                            name={cat.flaticon}
+                            size={20}
+                            tone={isActive ? "white" : "primary"}
+                          />
+                        ) : TileIcon ? (
+                          <TileIcon className="size-5 shrink-0" />
+                        ) : null
+                      }
                       label={cat.label}
                       active={isActive}
                       onClick={() => {
@@ -1135,7 +1142,7 @@ export function Index() {
             >
               <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <h2 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-foreground">
-                  <Sparkles className="size-5 text-primary" />
+                  <FlaticonIcon name="clock" size={20} tone="primary" />
                   {sidebarView === "My Listings" ? "My Listings" : "Recently Listed"}
                 </h2>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1189,7 +1196,7 @@ export function Index() {
                         aria-label="Filter listings"
                         className="gap-2 rounded-full"
                       >
-                        <Filter className="size-4" />
+                        <FlaticonIcon name="filter" size={16} />
                         Filters
                         {activeFilterCount > 0 && (
                           <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[11px] text-primary-foreground">
@@ -1417,9 +1424,9 @@ export function Index() {
                 <div className="mx-auto max-w-lg rounded-xl border border-input bg-card px-6 py-14 text-center">
                   <div className="mx-auto grid size-14 place-items-center rounded-full bg-muted text-muted-foreground">
                     {sidebarView === "Saved" ? (
-                      <Heart className="size-6" />
+                      <FlaticonIcon name="love" size={24} />
                     ) : (
-                      <ShoppingBag className="size-6" />
+                      <FlaticonIcon name="basket" size={24} />
                     )}
                   </div>
                   {sidebarView === "Saved" ? (
@@ -1440,7 +1447,7 @@ export function Index() {
                         Your marketplace listings will appear here.
                       </p>
                       <Button className="mt-6 h-11 px-5 font-semibold" onClick={openListingDialog}>
-                        <Plus className="size-4 mr-2" />
+                        <FlaticonIcon name="plus" size={16} tone="white" className="mr-2" />
                         List an item
                       </Button>
                     </>
@@ -1459,7 +1466,7 @@ export function Index() {
                           openListingDialog();
                         }}
                       >
-                        <Plus className="size-4 mr-2" />
+                        <FlaticonIcon name="plus" size={16} tone="white" className="mr-2" />
                         List your first item
                       </Button>
                     </>
@@ -1487,6 +1494,17 @@ export function Index() {
               </a>
             </div>
           </div>
+          <p className="mx-auto mt-4 w-full max-w-7xl text-xs text-muted-foreground">
+            Icons by Md. Nuruddin from{" "}
+            <a
+              href="https://www.flaticon.com"
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium underline hover:text-primary"
+            >
+              Flaticon
+            </a>
+          </p>
         </footer>
 
         {scrolled && (

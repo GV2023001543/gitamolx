@@ -1,13 +1,13 @@
-import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function CategoryItem({
-  icon: Icon,
+  icon,
   label,
   active = false,
   onClick,
 }: {
-  icon: LucideIcon;
+  /** Rendered icon element (a FlaticonIcon or a Lucide icon). */
+  icon: React.ReactNode;
   label: string;
   active?: boolean;
   onClick: () => void;
@@ -30,7 +30,7 @@ export function CategoryItem({
           active ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary",
         )}
       >
-        <Icon className="size-5 shrink-0" />
+        {icon}
       </span>
       <span className="text-xs font-medium leading-tight">{label}</span>
     </button>

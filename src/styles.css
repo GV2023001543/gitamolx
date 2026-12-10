@@ -175,3 +175,26 @@
     background-color: color-mix(in oklch, var(--color-primary) 22%, transparent);
   }
 }
+
+/*
+ * Flaticon icon tones (src/components/flaticon-icon.tsx).
+ * The PNGs are black line art, so a CSS filter recolors them:
+ * - white: pure white, for icons on violet or emerald surfaces.
+ * - primary: the brand violet (#6B20EA in light mode, #8B35FF in dark mode).
+ *   Each filter chain is computed to turn black into exactly that color.
+ * The default tone is unfiltered in light mode and inverted in dark mode
+ * (dark:invert on the img), so black line icons stay visible on dark surfaces.
+ */
+.flaticon-tone-white {
+  filter: brightness(0) invert(1);
+}
+
+.flaticon-tone-primary {
+  filter: invert(50%) sepia(75%) saturate(313.5%) hue-rotate(220.5deg) brightness(70%)
+    contrast(272.7%);
+}
+
+.dark .flaticon-tone-primary {
+  filter: invert(75%) sepia(68.8%) saturate(370.8%) hue-rotate(223.4deg) brightness(50%)
+    contrast(234.9%);
+}

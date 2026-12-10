@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
-import { Heart, Package, Trash2 } from "lucide-react";
+import { FlaticonIcon } from "@/components/flaticon-icon";
+import { Package, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LISTING_STATUSES, LISTING_STATUS_META, type ListingStatus } from "@/lib/gitam";
 
@@ -101,7 +102,10 @@ export function ProductCard({
           <div className="mt-2.5 flex items-start justify-between gap-2">
             <div>
               <div className="text-lg font-bold tracking-tight text-primary">{item.price}</div>
-              <div className="mt-0.5 text-xs text-muted-foreground">{item.location}</div>
+              <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                <FlaticonIcon name="pin" size={12} />
+                {item.location}
+              </div>
               {(item.originalPrice != null || purchaseMonthLabel) && (
                 <div className="mt-1 text-[11px] text-muted-foreground">
                   {item.originalPrice != null &&
@@ -156,9 +160,7 @@ export function ProductCard({
           onClick={onFavorite}
           className="rounded-full border border-input bg-background p-2 text-foreground transition-colors hover:bg-accent hover:text-primary"
         >
-          <Heart
-            className={cn("size-4", isFavorite ? "fill-primary text-primary" : "text-foreground")}
-          />
+          <FlaticonIcon name="love" size={16} tone={isFavorite ? "primary" : "default"} />
         </button>
       </div>
     </Card>

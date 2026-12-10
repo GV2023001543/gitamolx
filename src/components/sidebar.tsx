@@ -1,22 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/brand-logo";
+import { FlaticonIcon } from "@/components/flaticon-icon";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import {
-  ArrowRight,
-  Check,
-  Heart,
-  Home,
-  LayoutGrid,
-  List,
-  MessageSquare,
-  Plus,
-  LogIn,
-  LogOut,
-  UserCircle,
-  X,
-} from "lucide-react";
+import { ArrowRight, LogIn, LogOut, X } from "lucide-react";
 
 type SidebarView = "Home" | "Browse" | "My Listings" | "My Purchases" | "Saved" | "Chats";
 
@@ -37,12 +25,12 @@ type SidebarProps = {
 
 function SidebarItem({
   active = false,
-  Icon,
+  icon,
   label,
   onClick,
 }: {
   active?: boolean;
-  Icon: React.ElementType;
+  icon: React.ReactNode;
   label: string;
   onClick: () => void;
 }) {
@@ -62,7 +50,7 @@ function SidebarItem({
           className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-primary"
         />
       )}
-      <Icon className="size-5 shrink-0" />
+      {icon}
       {label}
     </button>
   );
@@ -106,40 +94,75 @@ export function Sidebar({
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
         <SidebarItem
           active={sidebarView === "Home"}
-          Icon={Home}
+          icon={
+            <FlaticonIcon
+              name="building"
+              size={20}
+              tone={sidebarView === "Home" ? "primary" : "default"}
+            />
+          }
           label="Home"
           onClick={() => onViewChange("Home")}
         />
         <SidebarItem
           active={sidebarView === "Browse"}
-          Icon={LayoutGrid}
+          icon={
+            <FlaticonIcon
+              name="grid-layers"
+              size={20}
+              tone={sidebarView === "Browse" ? "primary" : "default"}
+            />
+          }
           label="Browse"
           onClick={() => onViewChange("Browse")}
         />
         <SidebarItem
           active={sidebarView === "My Listings"}
-          Icon={List}
+          icon={
+            <FlaticonIcon
+              name="list"
+              size={20}
+              tone={sidebarView === "My Listings" ? "primary" : "default"}
+            />
+          }
           label="My Listings"
           onClick={() => onViewChange("My Listings")}
         />
         <SidebarItem
           active={sidebarView === "Chats"}
-          Icon={MessageSquare}
+          icon={
+            <FlaticonIcon
+              name="chat"
+              size={20}
+              tone={sidebarView === "Chats" ? "primary" : "default"}
+            />
+          }
           label="Orders & Chats"
           onClick={() => onViewChange("Chats")}
         />
         <SidebarItem
           active={sidebarView === "Saved"}
-          Icon={Heart}
+          icon={
+            <FlaticonIcon
+              name="love"
+              size={20}
+              tone={sidebarView === "Saved" ? "primary" : "default"}
+            />
+          }
           label="Saved"
           onClick={() => onViewChange("Saved")}
         />
-        <SidebarItem active={false} Icon={UserCircle} label="Profile" onClick={onProfile} />
+        <SidebarItem
+          active={false}
+          icon={<FlaticonIcon name="people" size={20} />}
+          label="Profile"
+          onClick={onProfile}
+        />
       </nav>
 
       <div className="px-4 pb-3">
         <Button className="h-11 w-full rounded-full font-semibold" onClick={onListItem}>
-          <Plus className="size-5 mr-2" />
+          <FlaticonIcon name="plus" size={20} tone="white" className="mr-2" />
           List an Item
         </Button>
       </div>
@@ -152,7 +175,7 @@ export function Sidebar({
             className="flex w-full items-center gap-3 rounded-xl border border-input bg-card px-3.5 py-3 text-left transition-colors hover:border-primary/40"
           >
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
-              <Check className="size-5" />
+              <FlaticonIcon name="check" size={20} tone="white" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold text-foreground">GITAM Verified</span>
@@ -166,7 +189,7 @@ export function Sidebar({
       <div className="border-t border-sidebar-border px-4 py-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-            <UserCircle className="size-5" />
+            <FlaticonIcon name="people" size={20} />
           </div>
           <div className="flex-1 min-w-0">
             <div className="text-sm font-semibold text-foreground truncate">
@@ -194,6 +217,17 @@ export function Sidebar({
           </Link>
           <ThemeToggle />
         </div>
+        <p className="mt-3 border-t border-sidebar-border pt-3 text-[11px] leading-relaxed text-muted-foreground">
+          Icons by Md. Nuruddin from{" "}
+          <a
+            href="https://www.flaticon.com"
+            target="_blank"
+            rel="noreferrer"
+            className="underline hover:text-primary"
+          >
+            Flaticon
+          </a>
+        </p>
       </div>
     </aside>
   );
