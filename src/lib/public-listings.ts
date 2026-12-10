@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { isGitamEmail, type ListingStatus } from "@/lib/gitam";
+import type { Database } from "@/integrations/supabase/types";
 
 export type PublicListing = {
   id: string;
@@ -27,16 +29,46 @@ function resolvePublicImageUrl(supabaseUrl: string, bucket: string, storagePath:
 const LISTING_COLUMNS =
   "id,title,description,price,original_price,purchase_month,category,location,image_url,created_at,status,seller_id,owner_id";
 
+// Prefer the service-role client (bypasses RLS, so it can also read the
+// seller's profile). The live Netlify deployment has no SUPABASE_URL /
+// SUPABASE_SERVICE_ROLE_KEY in its server environment, and the admin client
+// throws on first use when those are missing — which used to make every
+// shareable listing page render "Listing not found". Fall back to the public
+// anon client in that case: RLS lets anon SELECT marketplace listings and
+// listing image paths, so the listing still renders. The profiles lookup is
+// authenticated-only, so in fallback mode sellerName stays null and
+// sellerVerifiedGitam stays false — the listing itself is unaffected.
+async function getListingDbClient(): Promise<SupabaseClient<Database>> {
+  if (process.env["SUPABASE_URL"] && process.env["SUPABASE_SERVICE_ROLE_KEY"]) {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    return supabaseAdmin;
+  }
+  const { supabase } = await import("@/integrations/supabase/client");
+  return supabase;
+}
+
+// The public Supabase URL is also needed to build public storage URLs. The
+// build-time VITE_ value is the fallback when the server environment has
+// neither SUPABASE_URL nor VITE_SUPABASE_URL (as on the live Netlify
+// deployment); process.env SUPABASE_URL still wins when it is set.
+function resolveSupabaseUrl(): string | undefined {
+  return (
+    process.env["SUPABASE_URL"] ??
+    import.meta.env["VITE_SUPABASE_URL"] ??
+    process.env["VITE_SUPABASE_URL"]
+  );
+}
+
 export const getPublicListingsByCategory = createServerFn({ method: "GET" })
   .inputValidator((categoryLabel: string) => categoryLabel)
   .handler(async ({ data: categoryLabel }): Promise<PublicListing[]> => {
     try {
-      const supabaseUrl = process.env["SUPABASE_URL"] ?? process.env["VITE_SUPABASE_URL"];
+      const supabaseUrl = resolveSupabaseUrl();
       if (!supabaseUrl) return [];
 
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const db = await getListingDbClient();
       // Unavailable listings are hidden from default browse/search results.
-      const { data: listings, error } = await supabaseAdmin
+      const { data: listings, error } = await db
         .from("marketplace_listings")
         .select(LISTING_COLUMNS)
         .eq("category", categoryLabel)
@@ -46,7 +78,7 @@ export const getPublicListingsByCategory = createServerFn({ method: "GET" })
 
       if (error || !listings?.length) return [];
 
-      const { data: media } = await supabaseAdmin
+      const { data: media } = await db
         .from("marketplace_listing_images")
         .select("listing_id,storage_path,position")
         .in(
@@ -94,11 +126,11 @@ export const getPublicListingById = createServerFn({ method: "GET" })
   .inputValidator((id: string) => id)
   .handler(async ({ data: id }): Promise<PublicListing | null> => {
     try {
-      const supabaseUrl = process.env["SUPABASE_URL"] ?? process.env["VITE_SUPABASE_URL"];
+      const supabaseUrl = resolveSupabaseUrl();
       if (!supabaseUrl) return null;
 
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { data: listing, error } = await supabaseAdmin
+      const db = await getListingDbClient();
+      const { data: listing, error } = await db
         .from("marketplace_listings")
         .select(LISTING_COLUMNS)
         .eq("id", id)
@@ -106,7 +138,7 @@ export const getPublicListingById = createServerFn({ method: "GET" })
 
       if (error || !listing) return null;
 
-      const { data: media } = await supabaseAdmin
+      const { data: media } = await db
         .from("marketplace_listing_images")
         .select("storage_path,position")
         .eq("listing_id", listing.id)
@@ -126,7 +158,10 @@ export const getPublicListingById = createServerFn({ method: "GET" })
       let sellerVerifiedGitam = false;
       const sellerId = listing.seller_id ?? listing.owner_id ?? null;
       if (sellerId) {
-        const { data: profile } = await supabaseAdmin
+        // Under the anon fallback this returns nothing: profiles SELECT is
+        // authenticated-only. sellerName/sellerVerifiedGitam then stay at
+        // their null/false defaults and the listing still renders.
+        const { data: profile } = await db
           .from("profiles")
           .select("full_name,display_name,email")
           .eq("id", sellerId)
