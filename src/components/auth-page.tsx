@@ -204,8 +204,15 @@ export function AuthPage({ mode }: AuthPageProps) {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label htmlFor="auth-password">Password</Label>
-                    {isSignUp && (
+                    {isSignUp ? (
                       <span className="text-xs text-slate-500">At least 8 characters</span>
+                    ) : (
+                      <Link
+                        to="/forgot-password"
+                        className="text-xs font-semibold text-violet-700 underline-offset-4 hover:underline"
+                      >
+                        Forgot password?
+                      </Link>
                     )}
                   </div>
                   <div className="relative">
