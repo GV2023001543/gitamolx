@@ -20,7 +20,11 @@ export default defineConfig({
       },
       server: { entry: "server" },
     }),
-    netlify(),
+    netlify({
+      dev: {
+        edgeFunctions: { enabled: false },
+      },
+    }),
     viteReact(),
   ],
   resolve: {

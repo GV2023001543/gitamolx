@@ -1,9 +1,10 @@
 const SUPPORTED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_SOURCE_IMAGE_BYTES = 5 * 1024 * 1024;
-const MAX_IMAGE_DIMENSION = 1600;
-const PRODUCT_IMAGE_BYTES = 300 * 1024;
-const PRODUCT_THUMBNAIL_BYTES = 100 * 1024;
-const CHAT_IMAGE_BYTES = 1024 * 1024;
+const MAX_IMAGE_DIMENSION = 1200;
+const MAX_CHAT_IMAGE_DIMENSION = 1000;
+const PRODUCT_IMAGE_BYTES = 150 * 1024;
+const PRODUCT_THUMBNAIL_BYTES = 40 * 1024;
+const CHAT_IMAGE_BYTES = 200 * 1024;
 
 type EncodeOptions = {
   maxBytes: number;
@@ -80,7 +81,7 @@ export async function optimizeChatImage(file: File) {
   try {
     return await encodeWebp(bitmap, {
       maxBytes: CHAT_IMAGE_BYTES,
-      maxDimension: MAX_IMAGE_DIMENSION,
+      maxDimension: MAX_CHAT_IMAGE_DIMENSION,
       filename: file.name,
     });
   } finally {

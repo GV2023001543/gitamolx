@@ -549,7 +549,8 @@ export function ChatRoom({ user, onSignIn }: ChatRoomProps) {
                   Community Chat
                 </h1>
                 <p className="mt-1 hidden text-sm text-slate-500 sm:block">
-                  A public room for all OLX Bazaar users · Buy, Sell, Discuss, Help
+                  A public room for all OLX Bazaar users · Buy, Sell, Discuss, Help · Resets every 7
+                  days
                 </p>
               </div>
             </div>

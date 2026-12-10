@@ -10,6 +10,14 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import {
+  CREATOR_NAME,
+  DEFAULT_OG_IMAGE,
+  DEFAULT_OG_IMAGE_ALT,
+  DEFAULT_OG_IMAGE_HEIGHT,
+  DEFAULT_OG_IMAGE_WIDTH,
+  SITE_NAME,
+} from "../lib/seo";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
@@ -77,29 +85,42 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "OLX Bazaar | GITAM Student Marketplace" },
+      { title: "OLXBazaar.store – GITAM Student Marketplace | Buy & Sell" },
       {
         name: "description",
         content:
-          "Buy and sell pre-owned books, phones, laptops, cycles, and more with students across GITAM campuses.",
+          "Buy and sell pre-owned books, laptops, phones, cycles and more with OLXBazaar.store, the student marketplace connecting buyers and sellers around GITAM campuses.",
       },
-      { name: "author", content: "OLX Bazaar" },
+      { name: "author", content: CREATOR_NAME },
       { name: "robots", content: "index,follow" },
-      { property: "og:site_name", content: "OLX Bazaar" },
-      { property: "og:title", content: "OLX Bazaar | GITAM Student Marketplace" },
+      { property: "og:site_name", content: SITE_NAME },
+      {
+        property: "og:title",
+        content: "OLXBazaar.store – GITAM Student Marketplace | Buy & Sell",
+      },
       {
         property: "og:description",
         content:
-          "Buy and sell pre-owned books, phones, laptops, cycles, and more with students across GITAM campuses.",
+          "Buy and sell pre-owned books, laptops, phones, cycles and more with OLXBazaar.store, the student marketplace connecting buyers and sellers around GITAM campuses.",
       },
       { property: "og:type", content: "website" },
       { property: "og:locale", content: "en_IN" },
-      { name: "twitter:card", content: "summary" },
-      { name: "twitter:title", content: "OLX Bazaar | GITAM Student Marketplace" },
+      { property: "og:image", content: DEFAULT_OG_IMAGE },
+      { property: "og:image:width", content: String(DEFAULT_OG_IMAGE_WIDTH) },
+      { property: "og:image:height", content: String(DEFAULT_OG_IMAGE_HEIGHT) },
+      { property: "og:image:alt", content: DEFAULT_OG_IMAGE_ALT },
+      { name: "twitter:card", content: "summary_large_image" },
+      {
+        name: "twitter:title",
+        content: "OLXBazaar.store – GITAM Student Marketplace | Buy & Sell",
+      },
       {
         name: "twitter:description",
-        content: "Buy and sell pre-owned essentials with students across GITAM campuses.",
+        content:
+          "Buy and sell pre-owned books, laptops, phones, cycles and more with OLXBazaar.store around GITAM campuses.",
       },
+      { name: "twitter:image", content: DEFAULT_OG_IMAGE },
+      { name: "twitter:image:alt", content: DEFAULT_OG_IMAGE_ALT },
     ],
     links: [
       {

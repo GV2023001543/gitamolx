@@ -1,18 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LandingPage } from "@/components/landing-page";
+import { buildPageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/landing")({
-  head: () => ({
-    meta: [
-      { title: "OLX Bazaar | GITAM Student Marketplace" },
-      {
-        name: "description",
-        content:
-          "Buy and sell pre-owned books, phones, laptops, cycles, and more with students across GITAM campuses.",
-      },
-      { property: "og:url", content: "https://olxbazaar.store/" },
-    ],
-    links: [{ rel: "canonical", href: "https://olxbazaar.store/" }],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "OLXBazaar.store – GITAM Student Marketplace | Buy & Sell",
+      description:
+        "Buy and sell pre-owned books, laptops, phones, cycles and more with OLXBazaar.store, the student marketplace connecting buyers and sellers around GITAM campuses.",
+      path: "/",
+      robots: "noindex,follow",
+    }),
   component: LandingPage,
 });

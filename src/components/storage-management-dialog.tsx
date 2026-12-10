@@ -45,6 +45,7 @@ export function StorageManagementDialog({
   const [summary, setSummary] = useState<StorageSummary | null>(null);
   const [loading, setLoading] = useState(false);
   const [retrying, setRetrying] = useState(false);
+  const [resettingChat, setResettingChat] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadSummary = useCallback(async () => {
@@ -90,6 +91,24 @@ export function StorageManagementDialog({
       await loadSummary();
     }
     setRetrying(false);
+  };
+
+  const resetWeeklyChat = async () => {
+    setResettingChat(true);
+    const { data, error: requestError } = await supabase.functions.invoke<{
+      deletedMessages: number;
+      deletedImages: number;
+    }>("storage-management", { body: { action: "reset-weekly-chat" } });
+    if (requestError || !data) {
+      console.error("Could not reset weekly chat:", requestError);
+      toast.error("Could not clean up old public chat messages.");
+    } else {
+      toast.success(
+        `Weekly chat cleanup: ${data.deletedMessages} messages and ${data.deletedImages} images removed.`,
+      );
+      await loadSummary();
+    }
+    setResettingChat(false);
   };
 
   return (
@@ -166,7 +185,7 @@ export function StorageManagementDialog({
             </section>
           </div>
         ) : null}
-        <DialogFooter className="gap-2 sm:justify-between">
+        <DialogFooter className="flex-wrap gap-2 sm:justify-between">
           <Button
             type="button"
             variant="outline"
@@ -176,10 +195,25 @@ export function StorageManagementDialog({
             <RefreshCw className="mr-2 size-4" />
             Refresh
           </Button>
-          <Button type="button" disabled={retrying || loading} onClick={() => void retryCleanup()}>
-            {retrying && <Loader2 className="mr-2 size-4 animate-spin" />}
-            Retry file cleanup
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={resettingChat || retrying || loading}
+              onClick={() => void resetWeeklyChat()}
+            >
+              {resettingChat && <Loader2 className="mr-2 size-4 animate-spin" />}
+              Clear chat &gt; 7 days
+            </Button>
+            <Button
+              type="button"
+              disabled={retrying || resettingChat || loading}
+              onClick={() => void retryCleanup()}
+            >
+              {retrying && <Loader2 className="mr-2 size-4 animate-spin" />}
+              Retry file cleanup
+            </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

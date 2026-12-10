@@ -1,5 +1,15 @@
 import { useEffect, useState } from "react";
-import { CalendarDays, Heart, MapPin, Phone, Tag, UserRound, ZoomIn } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import {
+  CalendarDays,
+  ExternalLink,
+  Heart,
+  MapPin,
+  Phone,
+  Tag,
+  UserRound,
+  ZoomIn,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -317,6 +327,16 @@ export function ProductDetailsDialog({
                       <CalendarDays className="size-4 shrink-0" />
                       Bought {purchaseMonth}
                     </p>
+                  )}
+                  {listingId && (
+                    <Link
+                      to="/listings/$id"
+                      params={{ id: listingId }}
+                      className="inline-flex items-center gap-1.5 pt-1 text-xs font-medium text-primary hover:underline"
+                    >
+                      Open shareable listing page
+                      <ExternalLink className="size-3.5" />
+                    </Link>
                   )}
                   <p className="flex items-center gap-2 text-muted-foreground">
                     <UserRound className="size-4 shrink-0" />

@@ -64,26 +64,24 @@ export function ProductCard({
           ) : (
             <img
               src={item.thumbnail ?? item.image}
-              alt=""
+              alt={`${item.title} – ${item.category}`}
               className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
               loading="lazy"
+              decoding="async"
               onError={() => setImageError(true)}
             />
           )}
           {isNew && (
-            <Badge
-              variant="outline"
-              className="absolute top-2 left-2 z-20 text-[10px] font-semibold border-primary text-primary"
-            >
+            <Badge className="absolute top-2 left-2 z-20 border-transparent bg-primary text-[10px] font-semibold text-primary-foreground shadow-xs">
               Just listed
             </Badge>
           )}
         </div>
-        <div className="p-3">
-          <div className="flex items-center gap-1 mb-1">
-            <Badge variant="secondary" className="h-5 px-2 py-1 text-[10px]">
-              <Package className="size-3 mr-1" />
-              Verified Student
+        <div className="p-3.5">
+          <div className="mb-1.5 flex items-center gap-1">
+            <Badge variant="secondary" className="h-5 max-w-full truncate px-2 py-0.5 text-[10px]">
+              <Package className="mr-1 size-3 shrink-0" />
+              <span className="truncate">{item.category}</span>
             </Badge>
           </div>
           <h3 className="font-semibold text-foreground leading-tight line-clamp-2">{item.title}</h3>

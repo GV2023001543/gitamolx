@@ -1,8 +1,14 @@
 User-agent: Googlebot
 Allow: /
+Disallow: /signin
+Disallow: /signup
+Disallow: /landing
 
 User-agent: Bingbot
 Allow: /
+Disallow: /signin
+Disallow: /signup
+Disallow: /landing
 
 User-agent: Twitterbot
 Allow: /
@@ -12,5 +18,8 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /signin
+Disallow: /signup
+Disallow: /landing
 
 Sitemap: https://olxbazaar.store/sitemap.xml

@@ -153,7 +153,12 @@ export function Sidebar({
           </button>
         </div>
         <div className="mt-4 flex items-center justify-between pt-4 border-t border-input">
-          <span className="text-xs text-muted-foreground">Appearance</span>
+          <Link
+            to="/about"
+            className="text-xs font-medium text-muted-foreground hover:text-primary"
+          >
+            About OLXBazaar
+          </Link>
           <ThemeToggle />
         </div>
       </div>

@@ -246,6 +246,37 @@ async function getStorageSummary() {
   };
 }
 
+async function resetWeeklyChat() {
+  const cutoffIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const { data: rows, error: selectError } = await admin
+    .from("community_messages")
+    .select("id,image_url")
+    .lt("created_at", cutoffIso);
+  if (selectError) throw selectError;
+  if (!rows?.length) return { deletedMessages: 0, deletedImages: 0 };
+
+  const imagePaths = [...new Set(rows.flatMap((row) => (row.image_url ? [row.image_url] : [])))];
+  let deletedImages = 0;
+
+  for (let i = 0; i < imagePaths.length; i += 100) {
+    const batch = imagePaths.slice(i, i + 100);
+    const { data: removed, error: storageError } = await admin.storage
+      .from(BUCKETS.chatAttachments)
+      .remove(batch);
+    if (storageError) throw storageError;
+    deletedImages += removed?.length ?? batch.length;
+  }
+
+  const messageIds = rows.map((row) => row.id);
+  for (let i = 0; i < messageIds.length; i += 200) {
+    const idBatch = messageIds.slice(i, i + 200);
+    const { error: deleteError } = await admin.from("community_messages").delete().in("id", idBatch);
+    if (deleteError) throw deleteError;
+  }
+
+  return { deletedMessages: messageIds.length, deletedImages };
+}
+
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 if (!supabaseUrl || !serviceRoleKey) {
@@ -295,6 +326,7 @@ Deno.serve(async (request) => {
   try {
     if (body.action === "summary") return respond(await getStorageSummary(), 200);
     if (body.action === "retry-cleanup") return respond(await processCleanup(), 200);
+    if (body.action === "reset-weekly-chat") return respond(await resetWeeklyChat(), 200);
     return respond({ error: "Unsupported storage management action." }, 400);
   } catch (error) {
     console.error("Storage management request failed:", error);

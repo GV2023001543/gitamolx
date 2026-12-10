@@ -75,39 +75,26 @@ import { cn } from "@/lib/utils";
 import type { User } from "@supabase/supabase-js";
 import { CAMPUSES, DEFAULT_CAMPUS, type Campus } from "@/lib/campuses";
 import { LandingPage } from "@/components/landing-page";
+import {
+  buildBreadcrumbSchema,
+  buildOrganizationSchema,
+  buildPageHead,
+  buildWebSiteSchema,
+} from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "OLX Bazaar | GITAM Student Marketplace" },
-      {
-        name: "description",
-        content:
-          "OLX Bazaar is a student marketplace to buy and sell pre-owned books, phones, laptops, cycles, and more across GITAM campuses.",
-      },
-      { property: "og:title", content: "OLX Bazaar | GITAM Student Marketplace" },
-      { property: "og:url", content: "https://olxbazaar.store/" },
-      {
-        property: "og:image",
-        content: "https://olxbazaar.store/images/campus.jpg",
-      },
-      {
-        property: "og:image:alt",
-        content: "Students walking through a green university campus",
-      },
-      {
-        property: "og:description",
-        content:
-          "Buy and sell pre-owned essentials with students at GITAM campuses in Visakhapatnam, Hyderabad, and Bengaluru.",
-      },
-      { name: "twitter:card", content: "summary_large_image" },
-      {
-        name: "twitter:image",
-        content: "https://olxbazaar.store/images/campus.jpg",
-      },
-    ],
-    links: [{ rel: "canonical", href: "https://olxbazaar.store/" }],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "OLXBazaar.store – GITAM Student Marketplace | Buy & Sell",
+      description:
+        "Buy and sell pre-owned books, laptops, phones, cycles and more with OLXBazaar.store, the student marketplace connecting buyers and sellers around GITAM campuses.",
+      path: "/",
+      jsonLd: [
+        buildOrganizationSchema(),
+        buildWebSiteSchema(),
+        buildBreadcrumbSchema([{ name: "Home", path: "/" }]),
+      ],
+    }),
   component: LandingPage,
 });
 
@@ -682,24 +669,34 @@ export function Index() {
       />
 
       <div className="relative flex min-w-0 flex-1 flex-col lg:ml-64">
-        {/* Top navbar (desktop) */}
-        <div className="lg:flex lg:items-center lg:justify-between lg:px-8 lg:py-4 bg-background border-b border-input sticky top-0 z-20 lg:static">
-          <div className="flex items-center gap-3 px-4 py-3 bg-background lg:hidden">
-            <button
-              type="button"
-              aria-label="Open navigation"
-              onClick={() => setSidebarOpen(true)}
-              className="p-2 text-muted-foreground hover:text-foreground"
-            >
-              <Menu className="size-5" />
-            </button>
-            <Link to="/" className="min-w-0 flex-1" aria-label="OLX Bazaar home">
-              <BrandLogo size="sm" tagline />
-            </Link>
+        {/* Top navbar */}
+        <div className="sticky top-0 z-20 border-b border-input bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85 lg:static lg:flex lg:items-center lg:justify-between lg:gap-4 lg:px-8 lg:py-4">
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 lg:hidden">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <button
+                type="button"
+                aria-label="Open navigation"
+                onClick={() => setSidebarOpen(true)}
+                className="-ml-2 rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                <Menu className="size-5" />
+              </button>
+              <Link to="/" className="min-w-0" aria-label="OLX Bazaar home">
+                <BrandLogo size="sm" />
+              </Link>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <ThemeToggle />
+              {!user && (
+                <Button asChild size="sm" variant="outline" className="h-8 px-2.5 text-xs">
+                  <Link to="/signin">Sign in</Link>
+                </Button>
+              )}
+            </div>
           </div>
 
-          <div className="flex-1 max-w-2xl px-4 py-3 lg:px-0 lg:py-0">
-            <div className="relative">
+          <div className="flex flex-1 items-center gap-2 px-4 pb-3 lg:max-w-3xl lg:gap-3 lg:px-0 lg:pb-0">
+            <div className="relative min-w-0 flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
               <input
                 type="text"
@@ -711,25 +708,23 @@ export function Index() {
                     scrollToListings();
                   }
                 }}
-                placeholder="Search for laptops, books, cycles..."
-                className="w-full h-10 pl-10 pr-4 rounded-full border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                placeholder="Search laptops, books, cycles..."
+                className="w-full h-10 pl-9 pr-4 rounded-full border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
               />
             </div>
-          </div>
 
-          <div className="flex items-center gap-3 px-4 py-3 bg-background lg:px-0 lg:py-0">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
                   aria-label="Choose campus"
-                  className="flex min-w-0 items-center gap-2 rounded-full border border-input bg-background px-3 py-1.5 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-input bg-background px-3 text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <MapPin className="size-4 shrink-0 text-muted-foreground" />
-                  <span className="max-w-36 truncate text-sm font-medium text-foreground">
+                  <span className="max-w-28 truncate font-medium text-foreground sm:max-w-36">
                     <span className="lg:hidden">
                       {selectedCampus === "All"
-                        ? "All campuses"
+                        ? "All"
                         : CAMPUSES.find((campus) => campus.value === selectedCampus)?.shortLabel}
                     </span>
                     <span className="hidden lg:inline">
@@ -765,6 +760,9 @@ export function Index() {
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
+          </div>
+
+          <div className="hidden shrink-0 items-center gap-3 lg:flex">
             <ThemeToggle />
             {user ? (
               <DropdownMenu>
@@ -868,13 +866,13 @@ export function Index() {
                   <img
                     src="/images/campus.jpg"
                     alt="GITAM campus"
-                    className="h-full w-full object-cover opacity-60"
+                    className="h-full w-full object-cover opacity-85"
                     loading="lazy"
                   />
                 </div>
-                <div className="absolute inset-0 -z-10 bg-gradient-to-r from-background/80 to-transparent" />
-                <div className="flex flex-col lg:flex-row gap-8 lg:gap-0">
-                  <div className="flex-1 py-8 lg:py-12 pr-8 lg:pr-0">
+                <div className="absolute inset-0 -z-10 bg-gradient-to-r from-background/90 via-background/50 to-transparent" />
+                <div className="flex flex-col gap-8 p-6 sm:p-8 lg:flex-row lg:items-center lg:p-10">
+                  <div className="flex-1">
                     <div className="flex items-center gap-2 mb-3">
                       <span className="text-xs font-semibold text-primary tracking-wider uppercase">
                         Campus marketplace
@@ -901,17 +899,17 @@ export function Index() {
                         Browse Items
                       </Button>
                     </div>
-                    <div className="mt-8 flex items-center gap-6 text-sm text-muted-foreground">
-                      <div className="flex items-center gap-1">
-                        <LayoutGrid className="size-4" />
-                        <span>12K+ items listed</span>
+                    <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+                      <div className="flex items-center gap-1.5">
+                        <LayoutGrid className="size-4 text-primary" />
+                        <span>{products.length} active listings</span>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <UserCircle className="size-4" />
-                        <span>500+ students</span>
+                      <div className="flex items-center gap-1.5">
+                        <MapPin className="size-4 text-primary" />
+                        <span>3 GITAM campuses</span>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <Leaf className="size-4" />
+                      <div className="flex items-center gap-1.5">
+                        <Leaf className="size-4 text-primary" />
                         <span>Zero listing fees</span>
                       </div>
                     </div>
@@ -946,29 +944,36 @@ export function Index() {
                   View All <ArrowRight className="ml-1 size-3.5" />
                 </button>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
-                {CATEGORIES.map((cat) => (
-                  <CategoryItem
-                    key={cat.label}
-                    icon={cat.Icon}
-                    label={cat.label}
-                    onClick={() => {
-                      setSelectedFilter(
-                        cat.label === "Laptops & Computers"
-                          ? "Laptops"
-                          : cat.label === "Books & Notes"
-                            ? "Books"
-                            : cat.label === "Mobiles & Accessories"
-                              ? "Mobiles"
-                              : cat.label === "Furniture & Home"
-                                ? "Furniture"
-                                : "All",
-                      );
-                      setSidebarView("Browse");
-                      scrollToListings();
-                    }}
-                  />
-                ))}
+              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
+                {CATEGORIES.map((cat) => {
+                  const mappedFilter =
+                    cat.label === "Laptops & Computers"
+                      ? "Laptops"
+                      : cat.label === "Books & Notes"
+                        ? "Books"
+                        : cat.label === "Mobiles & Accessories"
+                          ? "Mobiles"
+                          : cat.label === "Furniture & Home"
+                            ? "Furniture"
+                            : "All";
+                  return (
+                    <CategoryItem
+                      key={cat.label}
+                      icon={cat.Icon}
+                      label={cat.label}
+                      active={
+                        mappedFilter !== "All" &&
+                        selectedFilter === mappedFilter &&
+                        sidebarView === "Browse"
+                      }
+                      onClick={() => {
+                        setSelectedFilter(mappedFilter);
+                        setSidebarView("Browse");
+                        scrollToListings();
+                      }}
+                    />
+                  );
+                })}
               </div>
             </section>
 
@@ -982,7 +987,7 @@ export function Index() {
                 <h2 className="text-xl font-bold text-foreground">
                   {sidebarView === "My Listings" ? "My Listings" : "Recently Listed"}
                 </h2>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <span className="text-sm text-muted-foreground">
                     {visibleProducts.length} items found
                   </span>
@@ -1140,7 +1145,7 @@ export function Index() {
                   </div>
                 </div>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
                 {loading
                   ? Array.from({ length: 8 }).map((_, i) => <ProductSkeleton key={i} />)
                   : visibleProducts.map((item) => (
@@ -1204,9 +1209,24 @@ export function Index() {
         )}
 
         <footer className="border-t border-input bg-background px-6 py-6 lg:px-8">
-          <div className="flex items-center gap-2">
-            <Leaf className="size-4 text-primary" />
-            <span className="text-sm text-muted-foreground">Reuse · Save · Reduce Waste</span>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <Leaf className="size-4 text-primary" />
+              <span className="text-sm text-muted-foreground">
+                OLXBazaar.store · Reuse · Save · Reduce Waste
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-muted-foreground">
+              <Link to="/" className="hover:text-primary">
+                Home
+              </Link>
+              <Link to="/about" className="hover:text-primary">
+                About OLXBazaar
+              </Link>
+              <a href="/about#teamdino" className="hover:text-primary">
+                TeamDino
+              </a>
+            </div>
           </div>
         </footer>
 
