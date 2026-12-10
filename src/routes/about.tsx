@@ -90,7 +90,7 @@ function AboutPage() {
         </section>
 
         <section className="border-y border-[#e7e0d8] bg-[#f7f4ef]">
-          <div className="mx-auto max-w-5xl px-4 py-12 sm:px-8">
+          <div className="mx-auto max-w-5xl px-4 py-10 sm:px-8 sm:py-12">
             <div className="flex items-center gap-2.5 text-[#5b2c80]">
               <ShoppingBag className="size-5 shrink-0" />
               <h2 className="font-serif text-2xl font-medium text-[#26211d] sm:text-3xl">
@@ -117,8 +117,11 @@ function AboutPage() {
               ))}
             </ul>
 
-            <div className="mt-8 flex flex-wrap gap-2.5">
-              <Button asChild className="rounded-md bg-[#5b2c80] text-white hover:bg-[#482269]">
+            <div className="mt-8 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+              <Button
+                asChild
+                className="min-h-11 w-full justify-center rounded-md bg-[#5b2c80] text-white hover:bg-[#482269] sm:min-h-9 sm:w-auto"
+              >
                 <Link to="/dashboard">
                   Explore marketplace listings
                   <ArrowRight className="size-4" />
@@ -129,7 +132,7 @@ function AboutPage() {
                   key={category.slug}
                   asChild
                   variant="outline"
-                  className="rounded-md border-[#d8d0c7] bg-[#fffdf9] text-[#38312c] hover:bg-[#f1ece5]"
+                  className="min-h-11 w-full justify-center rounded-md border-[#d8d0c7] bg-[#fffdf9] text-[#38312c] hover:bg-[#f1ece5] sm:min-h-9 sm:w-auto"
                 >
                   <Link to="/category/$slug" params={{ slug: category.slug }}>
                     {category.label}
@@ -140,7 +143,7 @@ function AboutPage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-5xl px-4 py-12 sm:px-8">
+        <section className="mx-auto max-w-5xl px-4 py-10 sm:px-8 sm:py-12">
           <div className="rounded-xl border border-[#e5ded5] bg-[#fffdf9] p-6 shadow-xs sm:p-8">
             <div className="flex items-center gap-2.5 text-[#5b2c80]">
               <User className="size-5 shrink-0" />
@@ -156,7 +159,7 @@ function AboutPage() {
         </section>
 
         <section id="teamdino" className="border-y border-[#e7e0d8] bg-[#f7f4ef]">
-          <div className="mx-auto max-w-5xl px-4 py-12 sm:px-8">
+          <div className="mx-auto max-w-5xl px-4 py-10 sm:px-8 sm:py-12">
             <div className="flex items-center gap-2.5 text-[#5b2c80]">
               <GraduationCap className="size-5 shrink-0" />
               <h2 className="font-serif text-2xl font-medium text-[#26211d] sm:text-3xl">
@@ -188,9 +191,14 @@ function AboutPage() {
 
             <div className="mt-6">
               {TEAM_DINO_URL ? (
-                <Button asChild className="rounded-md bg-[#5b2c80] text-white hover:bg-[#482269]">
+                <Button
+                  asChild
+                  className="h-auto min-h-11 w-full max-w-full rounded-md bg-[#5b2c80] text-white hover:bg-[#482269] sm:h-9 sm:min-h-9 sm:w-auto"
+                >
                   <a href={TEAM_DINO_URL} target="_blank" rel="noopener noreferrer">
-                    Visit TeamDino – Student Academic Platform
+                    <span className="min-w-0 whitespace-normal text-left">
+                      Visit TeamDino – Student Academic Platform
+                    </span>
                     <ExternalLink className="size-4" />
                   </a>
                 </Button>
@@ -203,7 +211,7 @@ function AboutPage() {
           </div>
         </section>
 
-        <section id="grade-calculator" className="mx-auto max-w-5xl px-4 py-12 sm:px-8">
+        <section id="grade-calculator" className="mx-auto max-w-5xl px-4 py-10 sm:px-8 sm:py-12">
           <div className="rounded-xl border border-[#e5ded5] bg-[#fffdf9] p-6 shadow-xs sm:p-8">
             <div className="flex items-center gap-2.5 text-[#5b2c80]">
               <Calculator className="size-5 shrink-0" />
@@ -224,9 +232,14 @@ function AboutPage() {
             </ul>
             <div className="mt-6">
               {GRADE_CALCULATOR_URL ? (
-                <Button asChild className="rounded-md bg-[#5b2c80] text-white hover:bg-[#482269]">
+                <Button
+                  asChild
+                  className="h-auto min-h-11 w-full max-w-full rounded-md bg-[#5b2c80] text-white hover:bg-[#482269] sm:h-9 sm:min-h-9 sm:w-auto"
+                >
                   <a href={GRADE_CALCULATOR_URL} target="_blank" rel="noopener noreferrer">
-                    GITAM Grade Calculator – Open Student Grade Calculator
+                    <span className="min-w-0 whitespace-normal text-left">
+                      GITAM Grade Calculator – Open Student Grade Calculator
+                    </span>
                     <ExternalLink className="size-4" />
                   </a>
                 </Button>

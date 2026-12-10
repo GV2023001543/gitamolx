@@ -32,7 +32,7 @@ export function SiteHeader({ active }: SiteHeaderProps) {
           <BrandLogo size="md" />
         </Link>
 
-        <div className="hidden items-center gap-7 md:flex">
+        <div className="hidden items-center gap-7 lg:flex">
           <Link to="/" className={navLinkClass(active === "home")}>
             Home
           </Link>
@@ -47,7 +47,7 @@ export function SiteHeader({ active }: SiteHeaderProps) {
           </Link>
         </div>
 
-        <div className="hidden shrink-0 items-center gap-2.5 md:flex">
+        <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
           <Button asChild variant="ghost" className="px-3.5 text-[#4c443e] hover:bg-[#f5f0e9]">
             <Link to="/signin">Sign in</Link>
           </Button>
@@ -56,11 +56,11 @@ export function SiteHeader({ active }: SiteHeaderProps) {
           </Button>
         </div>
 
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2 lg:hidden">
           <Button
             asChild
             size="sm"
-            className="rounded-md bg-[#5b2c80] px-3 text-xs font-semibold text-white hover:bg-[#482269]"
+            className="min-h-11 rounded-md bg-[#5b2c80] px-3 text-xs font-semibold text-white hover:bg-[#482269]"
           >
             <Link to="/dashboard">Browse</Link>
           </Button>
@@ -69,7 +69,7 @@ export function SiteHeader({ active }: SiteHeaderProps) {
             aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="inline-flex size-10 items-center justify-center rounded-md border border-[#e5ded5] bg-[#fffdf9] text-[#38312c] transition-colors hover:bg-[#f5f0e9]"
+            className="inline-flex size-11 items-center justify-center rounded-md border border-[#e5ded5] bg-[#fffdf9] text-[#38312c] transition-colors hover:bg-[#f5f0e9]"
           >
             {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
@@ -77,38 +77,42 @@ export function SiteHeader({ active }: SiteHeaderProps) {
       </nav>
 
       {mobileMenuOpen && (
-        <div className="border-t border-[#e7e0d8] bg-[#fffdf9] px-4 py-4 md:hidden">
+        <div className="border-t border-[#e7e0d8] bg-[#fffdf9] px-4 py-4 lg:hidden">
           <div className="flex flex-col space-y-1">
             <Link
               to="/"
               onClick={() => setMobileMenuOpen(false)}
-              className="rounded-md px-3 py-2.5 text-sm font-medium text-[#38312c] hover:bg-[#f5f0e9]"
+              className="rounded-md px-3 py-3 text-sm font-medium text-[#38312c] hover:bg-[#f5f0e9]"
             >
               Home
             </Link>
             <Link
               to="/dashboard"
               onClick={() => setMobileMenuOpen(false)}
-              className="rounded-md px-3 py-2.5 text-sm font-medium text-[#38312c] hover:bg-[#f5f0e9]"
+              className="rounded-md px-3 py-3 text-sm font-medium text-[#38312c] hover:bg-[#f5f0e9]"
             >
               Marketplace
             </Link>
             <Link
               to="/about"
               onClick={() => setMobileMenuOpen(false)}
-              className="rounded-md px-3 py-2.5 text-sm font-medium text-[#38312c] hover:bg-[#f5f0e9]"
+              className="rounded-md px-3 py-3 text-sm font-medium text-[#38312c] hover:bg-[#f5f0e9]"
             >
               About OLXBazaar &amp; TeamDino
             </Link>
             <div className="mt-3 flex flex-col gap-2 border-t border-[#e7e0d8] pt-3">
-              <Button asChild variant="outline" className="w-full justify-center border-[#d8d0c7]">
+              <Button
+                asChild
+                variant="outline"
+                className="min-h-11 w-full justify-center border-[#d8d0c7]"
+              >
                 <Link to="/signin" onClick={() => setMobileMenuOpen(false)}>
                   Sign in
                 </Link>
               </Button>
               <Button
                 asChild
-                className="w-full justify-center bg-[#5b2c80] text-white hover:bg-[#482269]"
+                className="min-h-11 w-full justify-center bg-[#5b2c80] text-white hover:bg-[#482269]"
               >
                 <Link to="/signup" onClick={() => setMobileMenuOpen(false)}>
                   Create an account
