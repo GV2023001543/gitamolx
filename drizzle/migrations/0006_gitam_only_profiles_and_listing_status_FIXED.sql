@@ -154,6 +154,11 @@ RETURNS TABLE (
   phone_number text, roll_number text, avatar_url text, updated_at timestamptz
 )
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $function$
+-- Fix 2026-12-10: the RETURNS TABLE columns (id, full_name, ...) collide
+-- with profiles column names, so Postgres reported "column reference 'id'
+-- is ambiguous" on save. use_column makes column names win, and the
+-- ON CONFLICT below now names the PK constraint instead of the column.
+#variable_conflict use_column
 DECLARE
   current_user_id uuid := auth.uid();
   user_email text := lower(auth.jwt() ->> 'email');
@@ -178,7 +183,7 @@ BEGIN
   RETURN QUERY
   INSERT INTO public.profiles (id, display_name, full_name, email, phone_number, roll_number)
   VALUES (current_user_id, left(btrim(p_full_name), 80), btrim(p_full_name), user_email, p_phone_number, btrim(p_roll_number))
-  ON CONFLICT (id) DO UPDATE
+  ON CONFLICT ON CONSTRAINT profiles_pkey DO UPDATE
   SET display_name = EXCLUDED.display_name,
       full_name = EXCLUDED.full_name,
       email = EXCLUDED.email,
