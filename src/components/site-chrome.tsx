@@ -177,6 +177,21 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link to="/contact" className="text-[#4c443e] hover:text-[#5b2c80]">
+                  Contact Us
+                </Link>
+              </li>
+              <li>
+                <Link to="/privacy-policy" className="text-[#4c443e] hover:text-[#5b2c80]">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link to="/terms" className="text-[#4c443e] hover:text-[#5b2c80]">
+                  Terms of Service
+                </Link>
+              </li>
+              <li>
                 <a href="/about#teamdino" className="text-[#4c443e] hover:text-[#5b2c80]">
                   TeamDino Academic Platform
                 </a>

@@ -129,6 +129,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
     ],
+    // Google AdSense loader (publisher ca-pub-3849772039813147). Loaded once
+    // here so it is present in <head> on every page. No ad units or
+    // (adsbygoogle) push calls are added — those come only after AdSense
+    // approval.
+    scripts: [
+      {
+        src: "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3849772039813147",
+        async: true,
+        crossOrigin: "anonymous",
+      },
+    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,

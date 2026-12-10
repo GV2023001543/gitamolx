@@ -35,6 +35,9 @@ async function buildSitemapXml(): Promise<string> {
     [
       { loc: `${SITE_URL}/`, changefreq: "daily", priority: "1.0" },
       { loc: `${SITE_URL}/about`, changefreq: "weekly", priority: "0.8" },
+      { loc: `${SITE_URL}/privacy-policy`, changefreq: "monthly", priority: "0.5" },
+      { loc: `${SITE_URL}/terms`, changefreq: "monthly", priority: "0.5" },
+      { loc: `${SITE_URL}/contact`, changefreq: "monthly", priority: "0.5" },
       { loc: `${SITE_URL}/dashboard`, changefreq: "daily", priority: "0.9" },
       ...MARKETPLACE_CATEGORIES.map((category) => ({
         loc: `${SITE_URL}/category/${category.slug}`,

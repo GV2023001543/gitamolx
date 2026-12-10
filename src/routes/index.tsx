@@ -1489,6 +1489,15 @@ export function Index() {
               <Link to="/about" className="hover:text-primary">
                 About OLXBazaar
               </Link>
+              <Link to="/contact" className="hover:text-primary">
+                Contact Us
+              </Link>
+              <Link to="/privacy-policy" className="hover:text-primary">
+                Privacy Policy
+              </Link>
+              <Link to="/terms" className="hover:text-primary">
+                Terms of Service
+              </Link>
               <a href="/about#teamdino" className="hover:text-primary">
                 TeamDino
               </a>

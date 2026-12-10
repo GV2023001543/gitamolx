@@ -4,6 +4,7 @@ export const SITE_DISPLAY_NAME = "OLX Bazaar";
 export const SITE_TAGLINE = "Student Marketplace";
 export const CREATOR_NAME = "Yeduri Vishnuvardhan";
 export const CREATED_BY = "TeamDino";
+export const CONTACT_EMAIL = "yedurivishnuvardhan18@gmail.com";
 
 export const TEAM_DINO_URL: string | null = "https://teamdino.in";
 export const GRADE_CALCULATOR_URL: string | null = "https://calculator.teamdino.in";

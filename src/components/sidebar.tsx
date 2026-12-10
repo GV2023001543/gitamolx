@@ -217,6 +217,17 @@ export function Sidebar({
           </Link>
           <ThemeToggle />
         </div>
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-muted-foreground">
+          <Link to="/contact" className="hover:text-primary">
+            Contact Us
+          </Link>
+          <Link to="/privacy-policy" className="hover:text-primary">
+            Privacy Policy
+          </Link>
+          <Link to="/terms" className="hover:text-primary">
+            Terms of Service
+          </Link>
+        </div>
         <p className="mt-3 border-t border-sidebar-border pt-3 text-[11px] leading-relaxed text-muted-foreground">
           Icons by Md. Nuruddin from{" "}
           <a

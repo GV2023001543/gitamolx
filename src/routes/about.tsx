@@ -100,9 +100,9 @@ function AboutPage() {
             <p className="mt-3 max-w-3xl leading-7 text-[#5e5853]">
               Whether you are searching for second hand books, used laptops for students, or hostel
               furniture, OLXBazaar.store makes campus buying and selling convenient and accessible.
-              Anyone with a valid email address can register, browse listings, and post items.
-              OLXBazaar.store is an independent student platform and is not officially affiliated
-              with OLX.
+              Anyone with a valid GITAM email address (@gitam.in or @student.gitam.edu) can
+              register, browse listings, and post items. OLXBazaar.store is an independent student
+              platform and is not officially affiliated with OLX.
             </p>
 
             <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
