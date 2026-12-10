@@ -44,13 +44,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
-  ArrowRight,
   ArrowUp,
-  ChevronDown,
+  Bell,
   Bike,
   BookOpen,
+  ChevronDown,
   Dumbbell,
   Filter,
+  GraduationCap,
   Headphones,
   Heart,
   LayoutGrid,
@@ -59,20 +60,22 @@ import {
   LogOut,
   MapPin,
   Menu,
+  MessageSquare,
   Plus,
-  ShoppingBag,
   Search,
-  Shirt,
   ShieldCheck,
+  Shirt,
+  ShoppingBag,
   Smartphone,
   Sofa,
-  Tag,
+  Sparkles,
   Trash2,
   UserCircle,
+  Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { isProfileComplete, type ListingStatus } from "@/lib/gitam";
-import { ensureMyProfile, fetchMyProfile } from "@/lib/profile";
+import { isGitamEmail, isProfileComplete, type ListingStatus } from "@/lib/gitam";
+import { ensureMyProfile, fetchMyProfile, type SellerProfile } from "@/lib/profile";
 import type { User } from "@supabase/supabase-js";
 import { CAMPUSES, DEFAULT_CAMPUS, type Campus } from "@/lib/campuses";
 import { LandingPage } from "@/components/landing-page";
@@ -169,46 +172,11 @@ const PRODUCTS: ProductView[] = [
   },
 ];
 
-const TRUST = [
-  {
-    title: "GITAM emails only",
-    text: "Registration needs a @gitam.in or @student.gitam.edu email address.",
-    Icon: ShieldCheck,
-  },
-  {
-    title: "Meet on campus",
-    text: "No shipping. Agree a place on campus and collect the item yourself.",
-    Icon: MapPin,
-  },
-  {
-    title: "Free to list",
-    text: "Listing an item costs nothing. No fees, no commission.",
-    Icon: Tag,
-  },
-];
-
-const HOW_IT_WORKS = [
-  {
-    number: "01",
-    title: "List it",
-    text: "Take a photo, add a price and a short description, and post it.",
-  },
-  {
-    number: "02",
-    title: "Meet on campus",
-    text: "A buyer messages you. Agree a time and place on campus to meet.",
-  },
-  {
-    number: "03",
-    title: "Pay in person",
-    text: "Check the item, then pay the seller directly. No delivery, no waiting.",
-  },
-];
-
 const DEBOUNCE_MS = 300;
 
 type SidebarView = "Home" | "Browse" | "My Listings" | "My Purchases" | "Saved" | "Chats";
 type ItemAgeFilter = "any" | "under-1" | "1-3" | "over-3";
+type SortBy = "latest" | "price-asc" | "price-desc";
 
 function getItemAgeInMonths(purchaseMonth: string | null | undefined) {
   if (!purchaseMonth) return null;
@@ -217,6 +185,34 @@ function getItemAgeInMonths(purchaseMonth: string | null | undefined) {
 
   const now = new Date();
   return (now.getFullYear() - year) * 12 + now.getMonth() + 1 - month;
+}
+
+function priceValue(product: ProductView) {
+  const value = Number(product.price.replace(/[^\d.]/g, ""));
+  return Number.isFinite(value) ? value : 0;
+}
+
+/** Genuine empty state: there is no notifications system yet, so nothing is faked. */
+function NotificationsButton() {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label="Notifications"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full border border-input bg-card text-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Bell className="size-5" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-72">
+        <h3 className="font-semibold text-foreground">Notifications</h3>
+        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+          No notifications yet. Messages from buyers and sellers will appear here.
+        </p>
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 export function Index() {
@@ -232,6 +228,8 @@ export function Index() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState<"all" | ListingStatus>("all");
+  const [sortBy, setSortBy] = useState<SortBy>("latest");
+  const [myProfile, setMyProfile] = useState<SellerProfile | null>(null);
   const [pendingStatusChange, setPendingStatusChange] = useState<{
     product: ProductView;
     status: ListingStatus;
@@ -275,6 +273,21 @@ export function Index() {
       subscription.subscription.unsubscribe();
     };
   }, []);
+
+  // Signed-in user's own profile, for the sidebar "GITAM Verified" card.
+  useEffect(() => {
+    if (!user?.id) {
+      setMyProfile(null);
+      return;
+    }
+    let isMounted = true;
+    void fetchMyProfile().then((profile) => {
+      if (isMounted) setMyProfile(profile);
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     let isMounted = true;
@@ -660,7 +673,14 @@ export function Index() {
     (user?.email ? user.email.split("@")[0] : null) ||
     null;
 
-  const visibleProducts = useMemo(() => {
+  // Real roll number for the sidebar "GITAM Verified" card — shown only
+  // when the signed-in user has a saved roll number and a GITAM email.
+  const verifiedRollNumber =
+    user && myProfile?.roll_number && isGitamEmail(user.email ?? "") ? myProfile.roll_number : null;
+
+  // Listings matching every filter except the status filter — the base
+  // for both the status-pill counts and the visible list.
+  const baseFilteredProducts = useMemo(() => {
     const normalizedSearch = debouncedSearch.trim().toLowerCase();
     const minPrice = minimumPrice === "" ? null : Number(minimumPrice);
     const maxPrice = maximumPrice === "" ? null : Number(maximumPrice);
@@ -695,13 +715,6 @@ export function Index() {
       const matchesSidebar = sidebarView !== "Saved" || favorites.has(product.id);
       const matchesMyListings =
         sidebarView !== "My Listings" || (user && product.ownerId === user.id);
-      // Unavailable listings are hidden from default browse/search results;
-      // sellers still see their own in My Listings. An explicit status
-      // filter overrides the default exclusion.
-      const matchesStatus =
-        statusFilter !== "all"
-          ? product.status === statusFilter
-          : sidebarView === "My Listings" || product.status !== "unavailable";
 
       return (
         matchesSearch &&
@@ -710,8 +723,7 @@ export function Index() {
         matchesAge &&
         matchesCampus &&
         matchesSidebar &&
-        matchesMyListings &&
-        matchesStatus
+        matchesMyListings
       );
     });
   }, [
@@ -724,9 +736,42 @@ export function Index() {
     itemAgeFilter,
     selectedCampus,
     sidebarView,
-    statusFilter,
     user,
   ]);
+
+  // Real status counts for the filter pills, given the other active filters.
+  // "All" follows the same rule as the list: unavailable items are hidden
+  // from the default view, but sellers see their own in My Listings.
+  const statusCounts = useMemo(() => {
+    const counts = { all: 0, available: 0, in_progress: 0, sold: 0 };
+    for (const product of baseFilteredProducts) {
+      if (sidebarView === "My Listings" || product.status !== "unavailable") counts.all += 1;
+      if (product.status === "available") counts.available += 1;
+      else if (product.status === "in_progress") counts.in_progress += 1;
+      else if (product.status === "sold") counts.sold += 1;
+    }
+    return counts;
+  }, [baseFilteredProducts, sidebarView]);
+
+  const activeListingsCount = useMemo(
+    () => products.filter((product) => product.status === "available").length,
+    [products],
+  );
+
+  const visibleProducts = useMemo(() => {
+    // Unavailable listings are hidden from default browse/search results;
+    // sellers still see their own in My Listings. An explicit status
+    // filter overrides the default exclusion.
+    const filtered = baseFilteredProducts.filter((product) =>
+      statusFilter !== "all"
+        ? product.status === statusFilter
+        : sidebarView === "My Listings" || product.status !== "unavailable",
+    );
+    const sorted = [...filtered];
+    if (sortBy === "price-asc") sorted.sort((a, b) => priceValue(a) - priceValue(b));
+    else if (sortBy === "price-desc") sorted.sort((a, b) => priceValue(b) - priceValue(a));
+    return sorted;
+  }, [baseFilteredProducts, statusFilter, sidebarView, sortBy]);
 
   const activeFilterCount =
     Number(minimumPrice !== "") +
@@ -769,11 +814,16 @@ export function Index() {
         userEmail={user?.email ?? null}
         onSignIn={() => void navigate({ to: "/signin" })}
         onSignOut={handleSignOut}
+        verifiedRoll={verifiedRollNumber}
+        onProfile={() => {
+          setSidebarOpen(false);
+          void navigate({ to: "/profile" });
+        }}
       />
 
       <div className="relative flex min-w-0 flex-1 flex-col lg:ml-64">
         {/* Top navbar */}
-        <div className="sticky top-0 z-20 border-b border-border bg-card lg:static lg:flex lg:items-center lg:justify-between lg:gap-4 lg:px-8 lg:py-4">
+        <div className="sticky top-0 z-20 bg-background lg:static lg:flex lg:items-center lg:justify-between lg:gap-4 lg:px-8 lg:py-4">
           <div className="flex items-center justify-between gap-3 px-4 py-2.5 lg:hidden">
             <div className="flex min-w-0 items-center gap-2.5">
               <button
@@ -788,7 +838,16 @@ export function Index() {
                 <BrandLogo size="sm" />
               </Link>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
+              <NotificationsButton />
+              <button
+                type="button"
+                aria-label="Open chats"
+                onClick={() => handleSidebarView("Chats")}
+                className="flex size-10 shrink-0 items-center justify-center rounded-full border border-input bg-card text-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <MessageSquare className="size-5" />
+              </button>
               <ThemeToggle />
               {!user && (
                 <Button asChild size="sm" variant="outline" className="h-8 px-2.5 text-xs">
@@ -799,7 +858,7 @@ export function Index() {
           </div>
 
           <div className="flex flex-1 items-center gap-2 px-4 pb-3 lg:max-w-3xl lg:gap-3 lg:px-0 lg:pb-0">
-            <div className="relative min-w-0 flex-1 rounded-lg border border-input bg-muted/50 transition-colors focus-within:border-primary/50 focus-within:bg-background focus-within:ring-2 focus-within:ring-primary/25">
+            <div className="relative min-w-0 flex-1 rounded-full border border-input bg-card transition-colors focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/25">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
               <input
                 type="text"
@@ -811,8 +870,8 @@ export function Index() {
                     scrollToListings();
                   }
                 }}
-                placeholder="Search laptops, books, cycles..."
-                className="h-11 w-full rounded-lg bg-transparent pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+                placeholder="Search for laptops, books, cycles, furniture..."
+                className="h-11 w-full rounded-full bg-transparent pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
               />
             </div>
 
@@ -821,7 +880,7 @@ export function Index() {
                 <button
                   type="button"
                   aria-label="Choose campus"
-                  className="flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-input bg-background px-3.5 text-sm transition-colors hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-input bg-card px-3.5 text-sm transition-colors hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <MapPin className="size-4 shrink-0 text-muted-foreground" />
                   <span className="max-w-28 truncate font-medium text-foreground sm:max-w-36">
@@ -866,6 +925,15 @@ export function Index() {
           </div>
 
           <div className="hidden shrink-0 items-center gap-3 lg:flex">
+            <NotificationsButton />
+            <button
+              type="button"
+              aria-label="Open chats"
+              onClick={() => handleSidebarView("Chats")}
+              className="flex size-10 shrink-0 items-center justify-center rounded-full border border-input bg-card text-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <MessageSquare className="size-5" />
+            </button>
             <ThemeToggle />
             {user ? (
               <DropdownMenu>
@@ -966,93 +1034,66 @@ export function Index() {
           </section>
         ) : (
           <>
-            {/* Hero */}
-            <section className="border-b border-border bg-card">
-              <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-12 lg:px-8 lg:py-14">
-                <div>
-                  <h1 className="text-4xl font-bold leading-[1.08] tracking-tight text-foreground sm:text-5xl">
-                    Buy and sell, right here on campus.
-                  </h1>
-                  <p className="mt-4 max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
-                    Second-hand laptops, books, cycles and furniture from GITAM students. Meet on
-                    campus, pay in person.
-                  </p>
-                  <div className="mt-7 flex flex-wrap gap-3">
-                    <Button
-                      className="h-12 px-6 text-base font-semibold"
-                      onClick={openListingDialog}
-                    >
-                      <Plus className="size-5 mr-2" />
-                      List Your Item
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="h-12 px-6 text-base font-semibold"
-                      onClick={scrollToListings}
-                    >
-                      <Search className="size-5 mr-2" />
-                      Browse Items
-                    </Button>
-                  </div>
-                  <p className="mt-7 text-sm text-muted-foreground">
-                    {products.length} active listings · 3 GITAM campuses
-                  </p>
-                </div>
-                <figure className="relative overflow-hidden rounded-xl border border-input">
-                  <img
-                    src="/images/campus.jpg"
-                    alt="GITAM campus"
-                    className="aspect-[4/3] h-full w-full object-cover"
-                    loading="lazy"
-                  />
-                  <figcaption className="absolute bottom-3 left-3 rounded-md border border-input bg-background px-2.5 py-1 text-xs font-medium text-foreground">
-                    GITAM, Visakhapatnam
-                  </figcaption>
-                </figure>
-              </div>
-            </section>
-
-            {/* Why it works here */}
-            <section className="border-b border-border bg-card">
-              <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-6 px-4 py-6 sm:grid-cols-3 sm:px-6 lg:px-8">
-                {TRUST.map((item) => (
-                  <div key={item.title} className="flex gap-3">
-                    <item.Icon className="mt-0.5 size-5 shrink-0 text-primary" />
-                    <div className="min-w-0">
-                      <h2 className="text-sm font-semibold text-foreground">{item.title}</h2>
-                      <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
-                        {item.text}
-                      </p>
+            {/* Hero — solid violet panel, no gradients */}
+            <section className="px-4 pt-5 sm:px-6 lg:px-8">
+              <div className="mx-auto w-full max-w-7xl overflow-hidden rounded-2xl bg-[#6B20EA]">
+                <div className="grid lg:grid-cols-[1.05fr_1fr]">
+                  <div className="px-6 py-10 sm:px-10 sm:py-12">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4C0BD5] px-3.5 py-1.5 text-xs font-semibold text-white">
+                      <GraduationCap className="size-4" />
+                      Campus Marketplace • GITAM Only
+                    </span>
+                    <h1 className="mt-5 text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl">
+                      Buy &amp; Sell within GITAM
+                    </h1>
+                    <p className="mt-4 max-w-md text-base leading-relaxed text-violet-100 sm:text-lg">
+                      Laptops, books, bikes, furniture and more from verified GITAM students.
+                    </p>
+                    <div className="mt-7 flex flex-wrap gap-3">
+                      <Button
+                        className="h-12 rounded-full bg-white px-6 text-base font-semibold text-[#6B20EA] hover:bg-violet-50"
+                        onClick={openListingDialog}
+                      >
+                        <Plus className="size-5 mr-2" />
+                        List Your Item
+                      </Button>
+                      <Button
+                        className="h-12 rounded-full bg-[#4C0BD5] px-6 text-base font-semibold text-white hover:bg-[#3E0AB8]"
+                        onClick={scrollToListings}
+                      >
+                        <Search className="size-5 mr-2" />
+                        Browse Items
+                      </Button>
+                    </div>
+                    <div className="mt-8 flex flex-wrap gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4C0BD5] px-3.5 py-1.5 text-sm font-medium text-white">
+                        <Users className="size-4" />
+                        {activeListingsCount} active listings
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4C0BD5] px-3.5 py-1.5 text-sm font-medium text-white">
+                        <ShoppingBag className="size-4" />3 GITAM campuses
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4C0BD5] px-3.5 py-1.5 text-sm font-medium text-white">
+                        <ShieldCheck className="size-4" />
+                        GITAM Verified Only
+                      </span>
                     </div>
                   </div>
-                ))}
+                  <div className="relative min-h-60 lg:min-h-full">
+                    <img
+                      src="/images/campus.jpg"
+                      alt="GITAM campus"
+                      className="absolute inset-0 h-full w-full object-cover lg:rounded-l-[3.5rem]"
+                      loading="lazy"
+                    />
+                  </div>
+                </div>
               </div>
             </section>
 
-            {/* Browse by category */}
-            <section className="mx-auto w-full max-w-7xl px-6 py-6 lg:px-8">
-              <div className="mb-4 flex items-end justify-between gap-4">
-                <div>
-                  <h2 className="text-2xl font-bold tracking-tight text-foreground">
-                    Browse by Category
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Everything students usually sell, in one place.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedFilter("All");
-                    setSidebarView("Browse");
-                    scrollToListings();
-                  }}
-                  className="inline-flex shrink-0 items-center rounded-md px-3 py-1.5 text-sm font-medium text-primary transition-colors hover:bg-primary/10"
-                >
-                  View All <ArrowRight className="ml-1 size-3.5" />
-                </button>
-              </div>
-              <div className="flex gap-2 overflow-x-auto pb-1">
+            {/* Browse by category — 9 tiles, one row on desktop, scrolls on small screens */}
+            <section className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+              <div className="flex gap-3 overflow-x-auto pb-1">
                 {CATEGORIES.map((cat) => {
                   const mappedFilter =
                     cat.label === "Laptops & Computers"
@@ -1064,18 +1105,19 @@ export function Index() {
                           : cat.label === "Furniture & Home"
                             ? "Furniture"
                             : "All";
+                  const isActive =
+                    mappedFilter !== "All" &&
+                    selectedFilter === mappedFilter &&
+                    sidebarView === "Browse";
                   return (
                     <CategoryItem
                       key={cat.label}
                       icon={cat.Icon}
                       label={cat.label}
-                      active={
-                        mappedFilter !== "All" &&
-                        selectedFilter === mappedFilter &&
-                        sidebarView === "Browse"
-                      }
+                      active={isActive}
                       onClick={() => {
-                        setSelectedFilter(mappedFilter);
+                        // Tapping the active tile clears the category filter.
+                        setSelectedFilter(isActive ? "All" : mappedFilter);
                         setSidebarView("Browse");
                         scrollToListings();
                       }}
@@ -1085,231 +1127,270 @@ export function Index() {
               </div>
             </section>
 
-            {/* How it works */}
-            <section className="border-t border-border">
-              <div className="mx-auto w-full max-w-7xl px-6 py-8 lg:px-8">
-                <h2 className="text-2xl font-bold tracking-tight text-foreground">How it works</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  No shipping, no delivery fees. Everything happens on campus.
-                </p>
-                <ol className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-3">
-                  {HOW_IT_WORKS.map((step) => (
-                    <li key={step.number} className="border-t border-input pt-5">
-                      <span className="text-sm font-bold text-primary">{step.number}</span>
-                      <h3 className="mt-2 font-semibold text-foreground">{step.title}</h3>
-                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                        {step.text}
-                      </p>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </section>
-
             {/* Recently listed */}
             <section
               ref={listingsRef}
               id="recent-listings"
-              className="mx-auto w-full max-w-7xl border-t border-border px-6 py-6 pb-20 lg:px-8 scroll-mt-24"
+              className="mx-auto w-full max-w-7xl px-4 py-6 pb-20 sm:px-6 lg:px-8 scroll-mt-24"
             >
-              <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-                <div>
-                  <h2 className="text-2xl font-bold tracking-tight text-foreground">
-                    {sidebarView === "My Listings" ? "My Listings" : "Recently Listed"}
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {visibleProducts.length} items found
-                  </p>
-                </div>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex flex-wrap items-center gap-2 rounded-lg border border-input bg-card p-1.5">
-                    {["All", "Laptops", "Books", "Mobiles", "Furniture"].map((filter) => (
+              <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <h2 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-foreground">
+                  <Sparkles className="size-5 text-primary" />
+                  {sidebarView === "My Listings" ? "My Listings" : "Recently Listed"}
+                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  {(
+                    [
+                      { key: "all", label: "All", count: statusCounts.all, dot: null },
+                      {
+                        key: "available",
+                        label: "Available",
+                        count: statusCounts.available,
+                        dot: "bg-emerald-500",
+                      },
+                      {
+                        key: "in_progress",
+                        label: "In Progress",
+                        count: statusCounts.in_progress,
+                        dot: "bg-amber-500",
+                      },
+                      { key: "sold", label: "Sold", count: statusCounts.sold, dot: "bg-red-500" },
+                    ] as const
+                  ).map((pill) => {
+                    const active = statusFilter === pill.key;
+                    return (
                       <button
-                        key={filter}
+                        key={pill.key}
                         type="button"
-                        aria-pressed={selectedFilter === filter}
-                        onClick={() => setSelectedFilter(filter)}
+                        aria-pressed={active}
+                        onClick={() => setStatusFilter(pill.key)}
                         className={cn(
-                          "rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors",
-                          selectedFilter === filter
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground hover:bg-accent hover:text-primary",
+                          "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
+                          active
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-input bg-card text-foreground hover:border-primary/40 hover:text-primary",
                         )}
                       >
-                        {filter}
+                        {pill.dot && (
+                          <span
+                            className={cn("size-2 rounded-full", active ? "bg-white" : pill.dot)}
+                          />
+                        )}
+                        {pill.label} ({pill.count})
                       </button>
-                    ))}
-                    <Popover>
-                      <PopoverTrigger asChild>
+                    );
+                  })}
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        aria-label="Filter listings"
+                        className="gap-2 rounded-full"
+                      >
+                        <Filter className="size-4" />
+                        Filters
+                        {activeFilterCount > 0 && (
+                          <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[11px] text-primary-foreground">
+                            {activeFilterCount}
+                          </span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="end"
+                      className="w-[min(22rem,calc(100vw-2rem))] space-y-4"
+                    >
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-semibold text-foreground">Filter listings</h3>
                         <Button
                           type="button"
-                          variant="outline"
+                          variant="ghost"
                           size="sm"
-                          aria-label="Filter listings"
-                          className="ml-1 gap-2"
+                          onClick={clearFilters}
+                          disabled={activeFilterCount === 0}
                         >
-                          <Filter className="size-4" />
-                          Filters
-                          {activeFilterCount > 0 && (
-                            <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[11px] text-primary-foreground">
-                              {activeFilterCount}
-                            </span>
-                          )}
+                          Clear all
                         </Button>
-                      </PopoverTrigger>
-                      <PopoverContent
-                        align="end"
-                        className="w-[min(22rem,calc(100vw-2rem))] space-y-4"
+                      </div>
+                      <div className="space-y-2">
+                        <span className="text-sm font-medium text-foreground">Price range</span>
+                        <div className="grid grid-cols-2 gap-3">
+                          <label className="space-y-1 text-xs text-muted-foreground">
+                            Minimum
+                            <input
+                              aria-label="Minimum price"
+                              type="number"
+                              min="0"
+                              inputMode="numeric"
+                              value={minimumPrice}
+                              onChange={(event) => setMinimumPrice(event.target.value)}
+                              placeholder="₹0"
+                              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                            />
+                          </label>
+                          <label className="space-y-1 text-xs text-muted-foreground">
+                            Maximum
+                            <input
+                              aria-label="Maximum price"
+                              type="number"
+                              min="0"
+                              inputMode="numeric"
+                              value={maximumPrice}
+                              onChange={(event) => setMaximumPrice(event.target.value)}
+                              placeholder="No limit"
+                              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                            />
+                          </label>
+                        </div>
+                        {hasInvalidPriceRange && (
+                          <p role="alert" className="text-xs text-destructive">
+                            Minimum price must not exceed maximum price.
+                          </p>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-foreground" htmlFor="item-age">
+                          Item age
+                        </label>
+                        <Select
+                          value={itemAgeFilter}
+                          onValueChange={(value) => {
+                            if (
+                              value === "any" ||
+                              value === "under-1" ||
+                              value === "1-3" ||
+                              value === "over-3"
+                            ) {
+                              setItemAgeFilter(value);
+                            }
+                          }}
+                        >
+                          <SelectTrigger id="item-age" className="h-10">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="any">Any age</SelectItem>
+                            <SelectItem value="under-1">Under 1 year</SelectItem>
+                            <SelectItem value="1-3">1–3 years</SelectItem>
+                            <SelectItem value="over-3">Over 3 years</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">
+                          Based on when the item was bought.
+                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        <label
+                          className="text-sm font-medium text-foreground"
+                          htmlFor="status-filter"
+                        >
+                          Availability status
+                        </label>
+                        <Select
+                          value={statusFilter}
+                          onValueChange={(value) => {
+                            if (
+                              value === "all" ||
+                              value === "available" ||
+                              value === "in_progress" ||
+                              value === "sold" ||
+                              value === "unavailable"
+                            ) {
+                              setStatusFilter(value);
+                            }
+                          }}
+                        >
+                          <SelectTrigger id="status-filter" className="h-10">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All statuses</SelectItem>
+                            <SelectItem value="available">Available</SelectItem>
+                            <SelectItem value="in_progress">In Progress</SelectItem>
+                            <SelectItem value="sold">Sold</SelectItem>
+                            <SelectItem value="unavailable">Unavailable</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">
+                          Unavailable items are hidden from the default view.
+                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        <label
+                          className="text-sm font-medium text-foreground"
+                          htmlFor="campus-filter"
+                        >
+                          Campus
+                        </label>
+                        <Select
+                          value={selectedCampus}
+                          onValueChange={(value) => {
+                            if (value === "All") {
+                              setSelectedCampus("All");
+                              return;
+                            }
+                            const campus = CAMPUSES.find((option) => option.value === value);
+                            if (campus) setSelectedCampus(campus.value);
+                          }}
+                        >
+                          <SelectTrigger id="campus-filter" className="h-10">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="All">All campuses</SelectItem>
+                            {CAMPUSES.map((campus) => (
+                              <SelectItem key={campus.value} value={campus.value}>
+                                {campus.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label="Sort listings"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-input bg-card px-3.5 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <div className="flex items-center justify-between">
-                          <h3 className="font-semibold text-foreground">Filter listings</h3>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={clearFilters}
-                            disabled={activeFilterCount === 0}
-                          >
-                            Clear all
-                          </Button>
-                        </div>
-                        <div className="space-y-2">
-                          <span className="text-sm font-medium text-foreground">Price range</span>
-                          <div className="grid grid-cols-2 gap-3">
-                            <label className="space-y-1 text-xs text-muted-foreground">
-                              Minimum
-                              <input
-                                aria-label="Minimum price"
-                                type="number"
-                                min="0"
-                                inputMode="numeric"
-                                value={minimumPrice}
-                                onChange={(event) => setMinimumPrice(event.target.value)}
-                                placeholder="₹0"
-                                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                              />
-                            </label>
-                            <label className="space-y-1 text-xs text-muted-foreground">
-                              Maximum
-                              <input
-                                aria-label="Maximum price"
-                                type="number"
-                                min="0"
-                                inputMode="numeric"
-                                value={maximumPrice}
-                                onChange={(event) => setMaximumPrice(event.target.value)}
-                                placeholder="No limit"
-                                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                              />
-                            </label>
-                          </div>
-                          {hasInvalidPriceRange && (
-                            <p role="alert" className="text-xs text-destructive">
-                              Minimum price must not exceed maximum price.
-                            </p>
-                          )}
-                        </div>
-                        <div className="space-y-2">
-                          <label className="text-sm font-medium text-foreground" htmlFor="item-age">
-                            Item age
-                          </label>
-                          <Select
-                            value={itemAgeFilter}
-                            onValueChange={(value) => {
-                              if (
-                                value === "any" ||
-                                value === "under-1" ||
-                                value === "1-3" ||
-                                value === "over-3"
-                              ) {
-                                setItemAgeFilter(value);
-                              }
-                            }}
-                          >
-                            <SelectTrigger id="item-age" className="h-10">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="any">Any age</SelectItem>
-                              <SelectItem value="under-1">Under 1 year</SelectItem>
-                              <SelectItem value="1-3">1–3 years</SelectItem>
-                              <SelectItem value="over-3">Over 3 years</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <p className="text-xs text-muted-foreground">
-                            Based on when the item was bought.
-                          </p>
-                        </div>
-                        <div className="space-y-2">
-                          <label
-                            className="text-sm font-medium text-foreground"
-                            htmlFor="status-filter"
-                          >
-                            Availability status
-                          </label>
-                          <Select
-                            value={statusFilter}
-                            onValueChange={(value) => {
-                              if (
-                                value === "all" ||
-                                value === "available" ||
-                                value === "in_progress" ||
-                                value === "sold" ||
-                                value === "unavailable"
-                              ) {
-                                setStatusFilter(value);
-                              }
-                            }}
-                          >
-                            <SelectTrigger id="status-filter" className="h-10">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="all">All statuses</SelectItem>
-                              <SelectItem value="available">Available</SelectItem>
-                              <SelectItem value="in_progress">In Progress</SelectItem>
-                              <SelectItem value="sold">Sold</SelectItem>
-                              <SelectItem value="unavailable">Unavailable</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <p className="text-xs text-muted-foreground">
-                            Unavailable items are hidden from the default view.
-                          </p>
-                        </div>
-                        <div className="space-y-2">
-                          <label
-                            className="text-sm font-medium text-foreground"
-                            htmlFor="campus-filter"
-                          >
-                            Campus
-                          </label>
-                          <Select
-                            value={selectedCampus}
-                            onValueChange={(value) => {
-                              if (value === "All") {
-                                setSelectedCampus("All");
-                                return;
-                              }
-                              const campus = CAMPUSES.find((option) => option.value === value);
-                              if (campus) setSelectedCampus(campus.value);
-                            }}
-                          >
-                            <SelectTrigger id="campus-filter" className="h-10">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="All">All campuses</SelectItem>
-                              {CAMPUSES.map((campus) => (
-                                <SelectItem key={campus.value} value={campus.value}>
-                                  {campus.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </PopoverContent>
-                    </Popover>
-                  </div>
+                        Sort:{" "}
+                        {sortBy === "latest"
+                          ? "Latest"
+                          : sortBy === "price-asc"
+                            ? "Price: Low to High"
+                            : "Price: High to Low"}
+                        <ChevronDown className="size-3.5 text-muted-foreground" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-56">
+                      <DropdownMenuLabel>Sort by</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuRadioGroup
+                        value={sortBy}
+                        onValueChange={(value) => {
+                          if (
+                            value === "latest" ||
+                            value === "price-asc" ||
+                            value === "price-desc"
+                          ) {
+                            setSortBy(value);
+                          }
+                        }}
+                      >
+                        <DropdownMenuRadioItem value="latest">Latest</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="price-asc">
+                          Price: Low to High
+                        </DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="price-desc">
+                          Price: High to Low
+                        </DropdownMenuRadioItem>
+                      </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
@@ -1329,7 +1410,6 @@ export function Index() {
                                 handleStatusChange(item, status),
                             }
                           : {})}
-                        isNew={item.time === "Just now" || item.time === "Recently listed"}
                       />
                     ))}
               </div>

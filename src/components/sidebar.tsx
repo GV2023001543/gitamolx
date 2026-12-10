@@ -4,11 +4,13 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
+  ArrowRight,
+  Check,
   Heart,
   Home,
   LayoutGrid,
   List,
-  Mail,
+  MessageSquare,
   Plus,
   LogIn,
   LogOut,
@@ -28,6 +30,9 @@ type SidebarProps = {
   userEmail: string | null;
   onSignIn: () => void;
   onSignOut: () => void;
+  /** Signed-in user's real roll number; the verified card is hidden without it. */
+  verifiedRoll?: string | null;
+  onProfile: () => void;
 };
 
 function SidebarItem({
@@ -45,12 +50,18 @@ function SidebarItem({
     <button
       onClick={onClick}
       className={cn(
-        "w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+        "relative w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
         active
           ? "bg-primary/10 font-semibold text-primary"
           : "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground",
       )}
     >
+      {active && (
+        <span
+          aria-hidden="true"
+          className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-primary"
+        />
+      )}
       <Icon className="size-5 shrink-0" />
       {label}
     </button>
@@ -67,6 +78,8 @@ export function Sidebar({
   userEmail,
   onSignIn,
   onSignOut,
+  verifiedRoll,
+  onProfile,
 }: SidebarProps) {
   return (
     <aside
@@ -78,7 +91,7 @@ export function Sidebar({
     >
       <div className="flex items-center gap-3 border-b border-sidebar-border px-5 py-5">
         <Link to="/" className="min-w-0 flex-1" aria-label="OLX Bazaar home">
-          <BrandLogo size="sm" tagline />
+          <BrandLogo size="sm" tagline taglineText="GITAM Campus Marketplace" />
         </Link>
         <button
           type="button"
@@ -110,25 +123,45 @@ export function Sidebar({
           onClick={() => onViewChange("My Listings")}
         />
         <SidebarItem
+          active={sidebarView === "Chats"}
+          Icon={MessageSquare}
+          label="Orders & Chats"
+          onClick={() => onViewChange("Chats")}
+        />
+        <SidebarItem
           active={sidebarView === "Saved"}
           Icon={Heart}
           label="Saved"
           onClick={() => onViewChange("Saved")}
         />
-        <SidebarItem
-          active={sidebarView === "Chats"}
-          Icon={Mail}
-          label="Chats"
-          onClick={() => onViewChange("Chats")}
-        />
+        <SidebarItem active={false} Icon={UserCircle} label="Profile" onClick={onProfile} />
       </nav>
 
       <div className="px-4 pb-3">
-        <Button className="h-11 w-full font-semibold" onClick={onListItem}>
+        <Button className="h-11 w-full rounded-full font-semibold" onClick={onListItem}>
           <Plus className="size-5 mr-2" />
           List an Item
         </Button>
       </div>
+
+      {verifiedRoll && (
+        <div className="px-4 pb-3">
+          <button
+            type="button"
+            onClick={onProfile}
+            className="flex w-full items-center gap-3 rounded-xl border border-input bg-card px-3.5 py-3 text-left transition-colors hover:border-primary/40"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+              <Check className="size-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-foreground">GITAM Verified</span>
+              <span className="block truncate text-xs text-muted-foreground">{verifiedRoll}</span>
+            </span>
+            <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
+          </button>
+        </div>
+      )}
 
       <div className="border-t border-sidebar-border px-4 py-4">
         <div className="flex items-center gap-3">

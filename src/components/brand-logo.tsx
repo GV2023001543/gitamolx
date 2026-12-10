@@ -2,9 +2,15 @@ type BrandLogoProps = {
   className?: string;
   size?: "sm" | "md";
   tagline?: boolean;
+  taglineText?: string;
 };
 
-export function BrandLogo({ className, size = "sm", tagline = false }: BrandLogoProps) {
+export function BrandLogo({
+  className,
+  size = "sm",
+  tagline = false,
+  taglineText = "Buy · Sell · Reuse on Campus",
+}: BrandLogoProps) {
   const logoSize = size === "md" ? "w-[min(44vw,15rem)] sm:w-60" : "w-[min(44vw,13rem)] sm:w-52";
 
   return (
@@ -18,9 +24,7 @@ export function BrandLogo({ className, size = "sm", tagline = false }: BrandLogo
         className={`h-auto max-w-full shrink-0 ${logoSize}`}
       />
       {tagline && (
-        <span className="block truncate text-xs text-muted-foreground">
-          Buy · Sell · Reuse on Campus
-        </span>
+        <span className="block truncate text-xs text-muted-foreground">{taglineText}</span>
       )}
     </span>
   );

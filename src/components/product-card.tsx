@@ -1,10 +1,8 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Heart, Package, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LISTING_STATUSES, LISTING_STATUS_META, type ListingStatus } from "@/lib/gitam";
-import { ListingStatusBadge } from "@/components/listing-status";
 
 export type Product = {
   id: string | number;
@@ -25,6 +23,14 @@ export type Product = {
   purchaseMonth?: string | null;
 };
 
+/** Solid status badge colours for the card image (no gradients). */
+const STATUS_BADGE_CLASS: Record<string, string> = {
+  available: "bg-emerald-600 text-white",
+  in_progress: "bg-amber-500 text-white",
+  sold: "bg-red-600 text-white",
+  unavailable: "bg-slate-500 text-white",
+};
+
 function formatPurchaseMonth(value: string | null | undefined) {
   if (!value) return null;
   const [year, month] = value.slice(0, 7).split("-").map(Number);
@@ -41,7 +47,6 @@ export function ProductCard({
   onOpenDetails,
   onDelete,
   onStatusChange,
-  isNew = false,
 }: {
   item: Product;
   isFavorite: boolean;
@@ -50,10 +55,10 @@ export function ProductCard({
   onDelete?: () => void;
   /** Only passed for the seller's own listings — changing status is owner-only. */
   onStatusChange?: (status: ListingStatus) => void;
-  isNew?: boolean;
 }) {
   const [imageError, setImageError] = useState(false);
   const purchaseMonthLabel = formatPurchaseMonth(item.purchaseMonth);
+  const status = (item.status as ListingStatus) ?? "available";
 
   return (
     <Card className="relative overflow-hidden transition-shadow hover:shadow-sm group">
@@ -78,23 +83,14 @@ export function ProductCard({
               onError={() => setImageError(true)}
             />
           )}
-          {isNew && (
-            <Badge className="absolute top-2 left-2 z-20 border-transparent bg-primary text-[10px] font-semibold text-primary-foreground shadow-xs">
-              Just listed
-            </Badge>
-          )}
-          {item.status && item.status !== "available" && (
-            <div className="absolute bottom-2 left-2 z-20">
-              <ListingStatusBadge status={item.status} />
-            </div>
-          )}
-          {item.status === "sold" && (
-            <div className="absolute inset-0 z-10 grid place-items-center bg-background/45">
-              <span className="rounded-md bg-slate-700 px-3 py-1 text-sm font-bold tracking-widest text-white uppercase">
-                Sold
-              </span>
-            </div>
-          )}
+          <span
+            className={cn(
+              "absolute top-2.5 left-2.5 z-20 rounded-full px-2.5 py-1 text-[11px] font-semibold",
+              STATUS_BADGE_CLASS[status] ?? STATUS_BADGE_CLASS["available"],
+            )}
+          >
+            {LISTING_STATUS_META[status]?.label ?? "Available"}
+          </span>
         </div>
         <div className="p-4">
           <div className="mb-1.5 flex items-center gap-1 text-xs font-medium text-muted-foreground">
@@ -104,7 +100,7 @@ export function ProductCard({
           <h3 className="font-semibold text-foreground leading-snug line-clamp-2">{item.title}</h3>
           <div className="mt-2.5 flex items-start justify-between gap-2">
             <div>
-              <div className="text-lg font-bold tracking-tight text-foreground">{item.price}</div>
+              <div className="text-lg font-bold tracking-tight text-primary">{item.price}</div>
               <div className="mt-0.5 text-xs text-muted-foreground">{item.location}</div>
               {(item.originalPrice != null || purchaseMonthLabel) && (
                 <div className="mt-1 text-[11px] text-muted-foreground">
